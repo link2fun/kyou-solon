@@ -1,9 +1,11 @@
 package com.github.link2fun.support.core.domain.entity;
 
 import com.easy.query.core.annotation.*;
+import com.easy.query.core.basic.extension.logicdel.LogicDeleteStrategyEnum;
 import com.easy.query.core.enums.RelationTypeEnum;
 import com.easy.query.core.proxy.ProxyEntityAvailable;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.github.link2fun.support.constant.LogicDeleteConstants;
 import com.github.link2fun.support.core.domain.BaseEntity;
 import com.github.link2fun.support.core.domain.entity.proxy.SysUserProxy;
 import com.github.link2fun.support.xss.Xss;
@@ -14,7 +16,7 @@ import org.noear.solon.validation.annotation.Email;
 import org.noear.solon.validation.annotation.Length;
 
 import java.io.Serial;
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -92,6 +94,7 @@ public class SysUser extends BaseEntity implements ProxyEntityAvailable<SysUser,
   private String status;
 
   /** 删除标志（0代表存在 2代表删除） */
+  @LogicDelete(strategy = LogicDeleteStrategyEnum.CUSTOM, strategyName = LogicDeleteConstants.STRATEGY_DEL_FLAG)
   @Column(value = "del_flag")
   private String delFlag;
 
@@ -102,7 +105,7 @@ public class SysUser extends BaseEntity implements ProxyEntityAvailable<SysUser,
 
   @Column(value = "login_date")
   @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-  private Date loginDate;
+  private LocalDateTime loginDate;
 
   /** 备注 */
   @Column(value = "remark")

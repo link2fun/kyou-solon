@@ -11,7 +11,6 @@ import com.github.link2fun.support.core.domain.TreeSelect;
 import com.github.link2fun.support.core.domain.dto.RoleDTO;
 import com.github.link2fun.support.core.domain.dto.SysPostDTO;
 import com.github.link2fun.support.core.domain.dto.SysUserDTO;
-import com.github.link2fun.support.core.domain.entity.SysUser;
 import com.github.link2fun.support.core.page.Page;
 import com.github.link2fun.support.core.page.TableDataInfo;
 import com.github.link2fun.support.enums.BusinessType;
@@ -99,7 +98,7 @@ public class SystemUserController {
 
   @Mapping(value = "/importTemplate", method = MethodType.POST)
   public void importTemplate(Context response) {
-    ExcelUtil<SysUser> util = new ExcelUtil<>(SysUser.class);
+    ExcelUtil<SysUserDTO> util = new ExcelUtil<>(SysUserDTO.class);
     util.importTemplateExcel(response, "用户数据");
   }
 
@@ -121,7 +120,7 @@ public class SystemUserController {
       response.setPostIds(postService.selectPostListByUserId(userId)
         .stream().map(Convert::toStr).collect(Collectors.toList()));
       // 编辑回显须含停用角色(sysUser.getRoles() 已按启用过滤), 否则整行保存会误剥离停用角色关联
-      response.setRoleIds(roleService.selectRolesByUserId(userId).stream()
+      response.setRoleIds(roleService.selectRolesWithOwnedFlag(userId).stream()
         .filter(RoleDTO::getFlag)
         .map(RoleDTO::getRoleId)
         .map(Convert::toStr)
@@ -188,6 +187,8 @@ public class SystemUserController {
   @SaCheckPermission("system:user:query")
   @Mapping(value = "/authRole/{userId}", method = MethodType.GET)
   public UserAuthRoleResponse authRole(@Path("userId") Long userId) {
+    final ActionContext context = ActionContext.current();
+    dataScopeRowGuard.assertUserVisible(context, userId);
     UserAuthRoleResponse response = new UserAuthRoleResponse();
     SysUserDTO user = userService.selectUserById(userId);
     response.setUser(user);
@@ -201,8 +202,10 @@ public class SystemUserController {
   @SaCheckPermission("system:user:edit")
   @Log(title = "用户管理", businessType = BusinessType.GRANT)
   @Mapping(value = "/authRole", method = MethodType.PUT)
-  public Resp<Void> insertAuthRole(Long userId, List<Long> roleIds) {
-    userService.insertUserAuth(ActionContext.current(), userId, roleIds);
+  public Resp<Void> assignAuthRole(Long userId, List<Long> roleIds) {
+    final ActionContext context = ActionContext.current();
+    dataScopeRowGuard.assertUserOperable(context, userId);
+    userService.assignRoles(context, userId, roleIds);
     return Resp.success();
   }
 

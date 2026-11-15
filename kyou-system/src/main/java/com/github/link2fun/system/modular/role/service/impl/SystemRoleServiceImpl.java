@@ -73,7 +73,6 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
 
     EntityQueryable<SysRoleProxy, SysRole> queryable = entityQuery.queryable(SysRole.class)
       .where((role) -> {
-        role.delFlag().eq(UserConstants.NORMAL);
         role.roleId().eq(IdUtils.isIdValid(searchReq.getRoleId()), searchReq.getRoleId()); // 角色ID检索
         role.roleName().like(StrUtil.isNotBlank(searchReq.getRoleName()), searchReq.getRoleName()); // 角色名称检索
         role.status().eq(StrUtil.isNotBlank(searchReq.getStatus()), searchReq.getStatus()); // 角色状态检索
@@ -113,7 +112,7 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
    * @return 角色列表
    */
   @Override
-  public List<RoleDTO> selectRolesByUserId(final Long userId) {
+  public List<RoleDTO> selectRolesWithOwnedFlag(final Long userId) {
     final List<RoleDTO> roleList = entityQuery.queryable(SysRole.class)
       .selectAutoInclude(RoleDTO.class)
       .toList();
@@ -136,7 +135,7 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
    */
   @Override
   public List<RoleDTO> selectAssignableRolesByUserId(final Long userId) {
-    final List<RoleDTO> roleList = selectRolesByUserId(userId);
+    final List<RoleDTO> roleList = selectRolesWithOwnedFlag(userId);
     if (SysUser.isSuperAdmin(userId)) {
       return roleList;
     }
@@ -154,7 +153,6 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
   public List<String> listEnabledRoleKeysByUserId(final Long userId) {
     return entityQuery.queryable(SysRole.class)
       .where(role -> {
-        role.delFlag().eq(UserConstants.NORMAL);
         role.status().eq(UserConstants.NORMAL);
         role.userRoleList().any(userRole -> userRole.userId().eq(userId));
       })
@@ -236,14 +234,12 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
     UniqueChecker.checkOccupied(entityQuery.queryable(SysRole.class)
         .where(_role -> {
           _role.roleName().eq(roleName);
-          _role.delFlag().eq(UserConstants.NORMAL);
           _role.roleId().ne(IdUtils.isIdValid(roleId), roleId);
         }).any(),
       () -> action + "角色'" + roleName + "'失败，角色名称已存在");
     UniqueChecker.checkOccupied(entityQuery.queryable(SysRole.class)
         .where(_role -> {
           _role.roleKey().eq(roleKey);
-          _role.delFlag().eq(UserConstants.NORMAL);
           _role.roleId().ne(IdUtils.isIdValid(roleId), roleId);
         }).any(),
       () -> action + "角色'" + roleName + "'失败，角色权限已存在");
@@ -378,7 +374,6 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
       // 删除角色与部门关联
       .unlink(roleDeptRelation::removeByRoleIds)
       .delete(ids -> entityQuery.deletable(SysRole.class)
-        .allowDeleteStatement(true)
         .whereByIds(ids)
         .executeRows()));
 

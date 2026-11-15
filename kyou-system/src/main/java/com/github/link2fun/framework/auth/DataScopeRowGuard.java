@@ -2,7 +2,6 @@ package com.github.link2fun.framework.auth;
 
 import com.easy.query.api.proxy.client.EasyEntityQuery;
 import com.easy.query.solon.annotation.Db;
-import com.github.link2fun.support.constant.UserConstants;
 import com.github.link2fun.support.context.action.ActionContext;
 import com.github.link2fun.support.core.domain.entity.SysRole;
 import com.github.link2fun.support.core.domain.entity.SysUser;
@@ -30,7 +29,6 @@ public class DataScopeRowGuard {
     }
     final Long targetDeptId = entityQuery.queryable(SysUser.class)
       .where(user -> {
-        user.delFlag().eq(UserConstants.NORMAL);
         user.userId().eq(userId);
       })
       .selectColumn(SysUserProxy::deptId)
@@ -56,7 +54,6 @@ public class DataScopeRowGuard {
     final DataScope dataScope = DataScope.of(entityQuery, context);
     final boolean visible = entityQuery.queryable(SysRole.class)
       .where(role -> {
-        role.delFlag().eq(UserConstants.NORMAL);
         role.roleId().eq(IdUtils.isIdValid(roleId), roleId);
         if (dataScope.filters()) {
           role.userRoleList().any(userRole ->

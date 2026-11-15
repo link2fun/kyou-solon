@@ -1,8 +1,10 @@
 package com.github.link2fun.support.core.domain.entity;
 
 import com.easy.query.core.annotation.*;
+import com.easy.query.core.basic.extension.logicdel.LogicDeleteStrategyEnum;
 import com.easy.query.core.enums.RelationTypeEnum;
 import com.easy.query.core.proxy.ProxyEntityAvailable;
+import com.github.link2fun.support.constant.LogicDeleteConstants;
 import com.github.link2fun.support.core.domain.BaseEntity;
 import com.github.link2fun.support.core.domain.entity.proxy.SysDeptProxy;
 import lombok.Data;
@@ -84,6 +86,7 @@ public class SysDept extends BaseEntity implements ProxyEntityAvailable<SysDept,
   private String status;
 
   /** 删除标志（0代表存在 2代表删除） */
+  @LogicDelete(strategy = LogicDeleteStrategyEnum.CUSTOM, strategyName = LogicDeleteConstants.STRATEGY_DEL_FLAG)
   @Column(value = "del_flag")
   private String delFlag;
 

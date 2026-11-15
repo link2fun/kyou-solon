@@ -19,6 +19,7 @@ import com.github.link2fun.support.core.domain.entity.SysRole;
 import com.github.link2fun.support.core.domain.entity.proxy.SysDeptProxy;
 import com.github.link2fun.support.core.tree.TreeBuilder;
 import com.github.link2fun.support.easyquery.DataScope;
+import com.github.link2fun.support.easyquery.SqlFunctions;
 import com.github.link2fun.support.easyquery.UniqueChecker;
 import com.github.link2fun.support.exception.ServiceException;
 import com.github.link2fun.support.utils.uuid.IdUtils;
@@ -27,6 +28,7 @@ import com.github.link2fun.system.modular.dept.model.req.SysDeptModifyReq;
 import com.github.link2fun.system.modular.dept.model.req.SysDeptSearchReq;
 import com.github.link2fun.system.modular.dept.service.ISystemDeptService;
 import com.github.link2fun.system.modular.role.service.ISystemRoleService;
+import com.github.link2fun.system.modular.roledept.RoleDeptRelation;
 import com.github.link2fun.system.modular.user.service.ISystemUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.noear.solon.annotation.Component;
@@ -61,6 +63,9 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
   private AggregateDeleter aggregateDeleter;
 
   @Inject
+  private RoleDeptRelation roleDeptRelation;
+
+  @Inject
   private DataScopeRowGuard dataScopeRowGuard;
 
   @Db
@@ -79,7 +84,6 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
 
     final DataScope dataScope = DataScope.of(entityQuery, context);
     return entityQuery.queryable(SysDept.class).asAlias(SysDept.TABLE_ALIAS)
-      .where(_dept -> _dept.delFlag().eq(UserConstants.DEPT_NORMAL))
       .where(_dept -> _dept.deptId().eq(IdUtils.isIdValid(searchReq.getDeptId()), searchReq.getDeptId()))
       .where(_dept -> _dept.parentId().eq(IdUtils.isIdValid(searchReq.getParentId()), searchReq.getParentId()))
       .where(_dept -> _dept.deptName().like(StrUtil.isNotBlank(searchReq.getDeptName()), searchReq.getDeptName()))
@@ -151,7 +155,7 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
    * @return 选中部门列表
    */
   @Override
-  public List<Long> selectDeptListByRoleId(final Long roleId) {
+  public List<Long> listCheckedDeptIdsByRoleId(final Long roleId) {
     final SysRole role = roleService.selectRoleById(roleId, SysRole.class);
 
     return entityQuery.queryable(SysDept.class).asAlias(SysDept.TABLE_ALIAS)
@@ -209,8 +213,7 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
 
     return entityQuery.queryable(SysDept.class).asAlias(SysDept.TABLE_ALIAS)
       .where(_dept -> _dept.status().eq(UserConstants.NORMAL))
-      .where(_dept -> _dept.delFlag().eq(UserConstants.NORMAL))
-      .where(_dept -> _dept.expression().sql("find_in_set({0}, ancestors)", c -> c.value(deptId)))
+      .where(_dept -> SqlFunctions.findInSet(deptId, _dept.ancestors()))
       .count();
   }
 
@@ -224,7 +227,6 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
 
     return entityQuery.queryable(SysDept.class).asAlias(SysDept.TABLE_ALIAS)
       .where(_dept -> _dept.parentId().eq(deptId))
-      .where(_dept -> _dept.delFlag().eq(UserConstants.NORMAL))
       .any();
   }
 
@@ -249,7 +251,6 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
         .where(_dept -> {
           _dept.deptName().eq(dept.getDeptName());
           _dept.parentId().eq(dept.getParentId());
-          _dept.delFlag().eq(UserConstants.NORMAL);
           _dept.deptId().ne(IdUtils.isIdValid(dept.getDeptId()), dept.getDeptId());
         }).any(),
       () -> action + "部门'" + dept.getDeptName() + "'失败，部门名称已存在");
@@ -383,7 +384,7 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
       // 父链没变（如根部门之间互转）或旧值缺失：子孙的 ancestors 无需改写
       return;
     }
-    List<SysDept> childrenList = self.selectChildrenDeptById(deptId);
+    List<SysDept> childrenList = self.selectDescendantDeptList(deptId);
     for (SysDept child : childrenList) {
       child.setAncestors(rebaseAncestors(child.getAncestors(), oldAncestors, newAncestors));
     }
@@ -431,9 +432,10 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
         }
         dataScopeRowGuard.assertDeptVisible(context, id);
       })
+      // 删除部门与角色关联
+      .unlink(roleDeptRelation::removeByDeptIds)
       // 软删: 置删除标记
-      .delete(ids -> entityQuery.updatable(SysDept.class)
-        .setColumns(dept -> dept.delFlag().set(UserConstants.DEPT_DELETED))
+      .delete(ids -> entityQuery.deletable(SysDept.class)
         .where(dept -> dept.deptId().in(ids))
         .executeRows())) > 0;
   }
@@ -459,10 +461,10 @@ public class SystemDeptServiceImpl implements ISystemDeptService {
    * @return 部门列表
    */
   @Override
-  public List<SysDept> selectChildrenDeptById(final Long deptId) {
+  public List<SysDept> selectDescendantDeptList(final Long deptId) {
 
     return entityQuery.queryable(SysDept.class).asAlias(SysDept.TABLE_ALIAS)
-      .where(_dept -> _dept.expression().sql("find_in_set({0}, ancestors)", c -> c.value(deptId)))
+      .where(_dept -> SqlFunctions.findInSet(deptId, _dept.ancestors()))
       .toList();
   }
 }

@@ -59,10 +59,12 @@ public class DeptStrictCheckSqlIT {
   @DisplayName("严格分支 SQL: 勾选 EXISTS + not in 子查询排除已勾选部门的父节点")
   void strictSQLContent() {
     assertEquals("SELECT dept.`dept_id` FROM `sys_dept` dept "
-        + "WHERE EXISTS(SELECT 1 FROM `sys_role_dept` t1 WHERE t1.`dept_id` = dept.`dept_id` AND t1.`role_id` = ? LIMIT 1) "
+        + "WHERE dept.`del_flag` = ? "
+        + "AND EXISTS(SELECT 1 FROM `sys_role_dept` t1 WHERE t1.`dept_id` = dept.`dept_id` AND t1.`role_id` = ? LIMIT 1) "
         + "AND dept.`dept_id` NOT IN ("
         + "SELECT t2.`parent_id` FROM `sys_dept` t2 "
-        + "WHERE EXISTS(SELECT 1 FROM `sys_role_dept` t3 WHERE t3.`dept_id` = t2.`dept_id` AND t3.`role_id` = ? LIMIT 1))",
+        + "WHERE t2.`del_flag` = ? "
+        + "AND EXISTS(SELECT 1 FROM `sys_role_dept` t3 WHERE t3.`dept_id` = t2.`dept_id` AND t3.`role_id` = ? LIMIT 1))",
       checkedDeptQuery(2L, true).toSQL());
   }
 
@@ -70,7 +72,8 @@ public class DeptStrictCheckSqlIT {
   @DisplayName("非严格分支 SQL: 单段勾选 EXISTS 查询, 无子查询")
   void nonStrictSQLContent() {
     assertEquals("SELECT dept.`dept_id` FROM `sys_dept` dept "
-        + "WHERE EXISTS(SELECT 1 FROM `sys_role_dept` t1 WHERE t1.`dept_id` = dept.`dept_id` AND t1.`role_id` = ? LIMIT 1)",
+        + "WHERE dept.`del_flag` = ? "
+        + "AND EXISTS(SELECT 1 FROM `sys_role_dept` t1 WHERE t1.`dept_id` = dept.`dept_id` AND t1.`role_id` = ? LIMIT 1)",
       checkedDeptQuery(2L, false).toSQL());
   }
 
@@ -92,7 +95,7 @@ public class DeptStrictCheckSqlIT {
         .where(roleDept -> roleDept.roleId().eq(roleId))
         .selectColumn(SysRoleDeptProxy::deptId)
         .toList().stream().collect(Collectors.toSet());
-      final List<Long> actual = deptService.selectDeptListByRoleId(roleId);
+      final List<Long> actual = deptService.listCheckedDeptIdsByRoleId(roleId);
 
       if (!strict) {
         assertEquals(checked, Set.copyOf(actual), "角色 " + roleId + " 非严格勾选应等于已勾选部门集合");

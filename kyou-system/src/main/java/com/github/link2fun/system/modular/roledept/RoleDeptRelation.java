@@ -14,7 +14,7 @@ import org.noear.solon.data.annotation.Transaction;
 import java.util.Collection;
 import java.util.List;
 
-/** 角色-部门关联关系: 以角色为宿主 */
+/** 角色-部门关联关系: 角色侧与部门侧的解绑都收在这里 */
 @Component
 public class RoleDeptRelation {
 
@@ -38,6 +38,18 @@ public class RoleDeptRelation {
   @Transaction
   public void removeByRoleIds(final Collection<Long> roleIds) {
     roleHosted.unlinkAll(roleIds);
+  }
+
+  /** 按部门 ID 批量解除关联(部门消亡时静默解绑) */
+  @Transaction
+  public void removeByDeptIds(final Collection<Long> deptIds) {
+    if (CollectionUtil.isEmpty(deptIds)) {
+      return;
+    }
+    entityQuery.deletable(SysRoleDept.class)
+      .where(roleDept -> roleDept.deptId().in(deptIds))
+      .allowDeleteStatement(true)
+      .executeRows();
   }
 
   /** 角色为宿主的一侧 */

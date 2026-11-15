@@ -16,7 +16,6 @@ import com.github.link2fun.support.core.domain.model.RegisterBody;
 import com.github.link2fun.support.core.domain.model.SessionUser;
 import com.github.link2fun.support.exception.ServiceException;
 import com.github.link2fun.support.exception.user.*;
-import com.github.link2fun.support.utils.DateUtils;
 import com.github.link2fun.support.utils.MessageUtils;
 import com.github.link2fun.support.utils.ip.IpUtils;
 import com.github.link2fun.system.modular.user.service.ISystemUserService;
@@ -26,6 +25,7 @@ import org.noear.solon.annotation.Component;
 import org.noear.solon.annotation.Inject;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -234,7 +234,7 @@ public class LoginGuardImpl implements LoginGuard {
     final SysUser sysUser = new SysUser();
     sysUser.setUserId(userId);
     sysUser.setLoginIp(ip);
-    sysUser.setLoginDate(DateUtils.getNowDate());
+    sysUser.setLoginDate(LocalDateTime.now());
     userService.updateUserProfile(sysUser);
   }
 

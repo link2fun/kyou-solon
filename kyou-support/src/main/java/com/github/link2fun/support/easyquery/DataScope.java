@@ -7,10 +7,8 @@ import com.easy.query.core.proxy.SQLColumn;
 import com.github.link2fun.support.context.action.ActionContext;
 import com.github.link2fun.support.core.domain.dto.RoleDTO;
 import com.github.link2fun.support.core.domain.entity.SysDept;
-import com.github.link2fun.support.core.domain.entity.SysRoleDept;
 import com.github.link2fun.support.core.domain.entity.SysUser;
 import com.github.link2fun.support.core.domain.entity.proxy.SysDeptProxy;
-import com.github.link2fun.support.core.domain.entity.proxy.SysRoleDeptProxy;
 import com.github.link2fun.support.enums.LabelEnum;
 
 import java.io.Serializable;
@@ -157,9 +155,10 @@ public final class DataScope implements Serializable {
       }
     }
     if (!customRoleIds.isEmpty()) {
-      visibleDeptIds.addAll(entityQuery.queryable(SysRoleDept.class)
-        .where(roleDept -> roleDept.roleId().in(customRoleIds))
-        .selectColumn(SysRoleDeptProxy::deptId)
+      // 以 SysDept 为外层, 让逻辑删除策略过滤掉已删部门
+      visibleDeptIds.addAll(entityQuery.queryable(SysDept.class)
+        .where(dept -> dept.roleDeptList().any(roleDept -> roleDept.roleId().in(customRoleIds)))
+        .selectColumn(SysDeptProxy::deptId)
         .toList());
     }
 
@@ -172,7 +171,7 @@ public final class DataScope implements Serializable {
     return entityQuery.queryable(SysDept.class)
       .where(dept -> dept.or(() -> {
         dept.deptId().eq(deptId);
-        dept.expression().rawSQLCommand("find_in_set({0}, ancestors)", deptId);
+        SqlFunctions.findInSet(deptId, dept.ancestors());
       }))
       .selectColumn(SysDeptProxy::deptId)
       .toList();

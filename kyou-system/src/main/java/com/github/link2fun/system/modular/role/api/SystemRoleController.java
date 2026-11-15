@@ -4,7 +4,6 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.github.link2fun.support.annotation.Log;
 import com.github.link2fun.support.context.action.ActionContext;
 import com.github.link2fun.support.core.domain.Resp;
-import com.github.link2fun.support.core.domain.entity.SysUserRole;
 import com.github.link2fun.support.core.page.Page;
 import com.github.link2fun.support.core.page.TableDataInfo;
 import com.github.link2fun.support.enums.BusinessType;
@@ -165,8 +164,8 @@ public class SystemRoleController {
   @SaCheckPermission("system:role:edit")
   @Log(title = "角色管理", businessType = BusinessType.GRANT)
   @Mapping(value = "/authUser/cancel", method = MethodType.PUT)
-  public Resp<Void> cancelAuthUser(@Body SysUserRole userRole) {
-    roleService.unassignUser(userRole.getRoleId(), userRole.getUserId());
+  public Resp<Void> unassignAuthUser(@Validated @Body SysRoleAuthUserCancelReq cancelReq) {
+    roleService.unassignUser(cancelReq.getRoleId(), cancelReq.getUserId());
     return Resp.success();
   }
 
@@ -176,7 +175,7 @@ public class SystemRoleController {
   @SaCheckPermission("system:role:edit")
   @Log(title = "角色管理", businessType = BusinessType.GRANT)
   @Mapping(value = "/authUser/cancelAll", method = MethodType.PUT)
-  public Resp<Void> cancelAuthUserAll(Long roleId, List<Long> userIds) {
+  public Resp<Void> unassignAuthUsers(Long roleId, List<Long> userIds) {
     roleService.unassignUsers(roleId, userIds);
     return Resp.success();
   }
@@ -187,7 +186,7 @@ public class SystemRoleController {
   @SaCheckPermission("system:role:edit")
   @Log(title = "角色管理", businessType = BusinessType.GRANT)
   @Mapping(value = "/authUser/selectAll", method = MethodType.PUT)
-  public Resp<Void> selectAuthUserAll(Long roleId, List<Long> userIds) {
+  public Resp<Void> assignAuthUsers(Long roleId, List<Long> userIds) {
     roleService.assignUsers(ActionContext.current(), roleId, userIds);
     return Resp.success();
   }
@@ -200,7 +199,7 @@ public class SystemRoleController {
   public RoleDeptTreeResponse deptTree(@Path("roleId") Long roleId) {
     final ActionContext context = ActionContext.current();
     RoleDeptTreeResponse response = new RoleDeptTreeResponse();
-    response.setCheckedKeys(deptService.selectDeptListByRoleId(roleId));
+    response.setCheckedKeys(deptService.listCheckedDeptIdsByRoleId(roleId));
     response.setDepts(deptService.selectDeptTreeList(context, new SysDeptSearchReq()));
     return response;
   }

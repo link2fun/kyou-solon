@@ -17,7 +17,6 @@ import lombok.experimental.FieldNameConstants;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -90,7 +89,7 @@ public class SysUserDTO implements Serializable {
 
   /** 最后登录时间 */
   @Excel(name = "最后登录时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss", type = Excel.Type.EXPORT)
-  private Date loginDate;
+  private LocalDateTime loginDate;
 
   private String createBy;
   private LocalDateTime createTime;

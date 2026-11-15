@@ -16,6 +16,8 @@ import com.github.link2fun.framework.auth.AuthCacheInvalidator;
 import com.github.link2fun.framework.auth.DataScopeRowGuard;
 import com.github.link2fun.support.aggregatedelete.AggregateDeletePlan;
 import com.github.link2fun.support.aggregatedelete.AggregateDeleter;
+import com.github.link2fun.support.config.KyouProperties;
+import com.github.link2fun.support.constant.LogicDeleteConstants;
 import com.github.link2fun.support.constant.UserConstants;
 import com.github.link2fun.support.context.action.ActionContext;
 import com.github.link2fun.support.core.domain.dto.SysUserDTO;
@@ -27,10 +29,14 @@ import com.github.link2fun.support.core.domain.entity.proxy.SysDeptProxy;
 import com.github.link2fun.support.core.domain.entity.proxy.SysUserProxy;
 import com.github.link2fun.support.core.page.Page;
 import com.github.link2fun.support.easyquery.DataScope;
+import com.github.link2fun.support.easyquery.SqlFunctions;
 import com.github.link2fun.support.easyquery.UniqueChecker;
 import com.github.link2fun.support.exception.ServiceException;
+import com.github.link2fun.support.exception.file.InvalidExtensionException;
 import com.github.link2fun.support.utils.PasswordUtils;
 import com.github.link2fun.support.utils.bean.BeanValidators;
+import com.github.link2fun.support.utils.file.FileUploadUtils;
+import com.github.link2fun.support.utils.file.MimeTypeUtils;
 import com.github.link2fun.support.utils.uuid.IdUtils;
 import com.github.link2fun.system.modular.post.service.ISystemPostService;
 import com.github.link2fun.system.modular.role.service.ISystemRoleService;
@@ -45,9 +51,11 @@ import com.github.link2fun.system.tool.SystemConfigContext;
 import lombok.extern.slf4j.Slf4j;
 import org.noear.solon.annotation.Component;
 import org.noear.solon.annotation.Inject;
+import org.noear.solon.core.handle.UploadedFile;
 import org.noear.solon.data.annotation.Transaction;
 import org.noear.solon.data.tran.TranPolicy;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -84,6 +92,9 @@ public class SystemUserServiceImpl implements ISystemUserService {
   @Inject
   private AuthCacheInvalidator authCacheInvalidator;
 
+  @Inject
+  private KyouProperties kyouProperties;
+
   @Db
   private EasyEntityQuery entityQuery;
 
@@ -102,7 +113,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
 
     Query<T> query = entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .where(user -> {
-        user.delFlag().eq(UserConstants.NORMAL);
         user.userId().eq(IdUtils.isIdValid(searchReq.getUserId()), searchReq.getUserId());
         user.userName().like(StrUtil.isNotBlank(searchReq.getUserName()), searchReq.getUserName());
         user.nickName().like(StrUtil.isNotBlank(searchReq.getNickName()), searchReq.getNickName());
@@ -112,7 +122,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
         user.or(() -> {
           user.deptId().eq(IdUtils.isIdValid(searchReq.getDeptId()), searchReq.getDeptId());
           user.deptId().in(IdUtils.isIdValid(searchReq.getDeptId()), entityQuery.queryable(SysDept.class)
-            .where(_dept -> _dept.expression().sql("find_in_set({0},ancestors)", p -> p.value(searchReq.getDeptId())))
+            .where(_dept -> SqlFunctions.findInSet(searchReq.getDeptId(), _dept.ancestors()))
             .selectColumn(SysDeptProxy::deptId)
           );
         });
@@ -142,7 +152,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
 
     EasyPageResult<AllocatedUserDTO> pageResult = entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .where(user -> {
-        user.delFlag().eq(UserConstants.NORMAL);
         user.roles().any(role -> role.roleId().eq(searchReq.getRoleId()));
         user.userName().like(StrUtil.isNotBlank(searchReq.getUserName()), searchReq.getUserName());
         user.phonenumber().like(StrUtil.isNotBlank(searchReq.getPhonenumber()), searchReq.getPhonenumber());
@@ -178,7 +187,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
 //    return getBaseMapper().selectUnallocatedList(pageRequest, searchReq);
     EasyPageResult<AllocatedUserDTO> pageResult = entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .where(user -> {
-        user.delFlag().eq(UserConstants.NORMAL);
         user.roles().none(role -> role.roleId().eq(IdUtils.isIdValid(searchReq.getRoleId()), searchReq.getRoleId()));
         user.userName().like(StrUtil.isNotBlank(searchReq.getUserName()), searchReq.getUserName());
         user.phonenumber().like(StrUtil.isNotBlank(searchReq.getPhonenumber()), searchReq.getPhonenumber());
@@ -209,7 +217,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
 
     return getSysUserDTOQuery(user -> {
       user.userName().eq(userName);
-      user.delFlag().eq(UserConstants.NORMAL);
     }).singleOrNull();
   }
 
@@ -238,7 +245,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
 //    return getBaseMapper().selectUserByUserId(userId);
     return getSysUserDTOQuery(user -> {
       user.userId().eq(userId);
-      user.delFlag().eq(UserConstants.NORMAL);
     }).singleNotNull();
   }
 
@@ -249,7 +255,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
    * @return 结果
    */
   @Override
-  public String selectUserRoleGroup(final String userName) {
+  public String joinRoleNamesByUserName(final String userName) {
 
 //    final Long userId = lambdaQuery().select(SysUser::getUserId)
 //      .eq(SysUser::getUserName, userName)
@@ -273,7 +279,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
    * @return 结果
    */
   @Override
-  public String selectUserPostGroup(final String userName) {
+  public String joinPostNamesByUserName(final String userName) {
     final Long userId = requireUserIdByUserName(userName);
     final List<Long> postIdList = userPostRelation.findPostIdsByUserId(userId);
     if (CollectionUtil.isEmpty(postIdList)) {
@@ -302,7 +308,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
     return entityQuery.queryable(SysUser.class)
       .where(user -> {
         new SQLStringTypeColumnImpl<>(user.getEntitySQLContext(), user.getTable(), column.getValue()).eq(columnValue);
-        user.delFlag().eq(UserConstants.NORMAL);
       })
       .selectColumn(SysUserProxy::userId)
       .toList();
@@ -341,7 +346,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
 
     user.setPassword(PasswordUtils.encryptPassword(addReq.getPassword())); //
     user.setStatus(UserConstants.NORMAL); // 状态为正常
-    user.setDelFlag(UserConstants.NORMAL); // 删除状态为未删除
+    user.setDelFlag(LogicDeleteConstants.NOT_DELETED); // 删除状态为未删除
     user.setLoginIp("");
     user.setLoginDate(null);
 
@@ -394,7 +399,10 @@ public class SystemUserServiceImpl implements ISystemUserService {
 //    final SysUser sysUser = getBaseMapper().selectById(userId);
     final SysUser sysUser = entityQuery.queryable(SysUser.class)
       .whereById(userId)
-      .singleNotNull();
+      .singleOrNull();
+    if (sysUser == null) {
+      throw new ServiceException("用户不存在或已删除");
+    }
 
 
     // null 表示本次未提交角色/岗位信息, 跳过重分配; 空集合表示显式清空
@@ -409,11 +417,16 @@ public class SystemUserServiceImpl implements ISystemUserService {
     BeanUtil.copyProperties(updateReq, sysUser);
 
 //    return getBaseMapper().updateById(sysUser);
-    final long rows = entityQuery.updatable(sysUser)
-      .setSQLStrategy(SQLExecuteStrategyEnum.ONLY_NOT_NULL_COLUMNS)
-      .executeRows();
+    final long rows = patchUser(sysUser);
     authCacheInvalidator.onUsersChanged(List.of(userId));
     return rows;
+  }
+
+  /** 用户行补丁: 只写非空列, 未提交的列保留库中原值 */
+  private long patchUser(final SysUser patch) {
+    return entityQuery.updatable(patch)
+      .setSQLStrategy(SQLExecuteStrategyEnum.ONLY_NOT_NULL_COLUMNS)
+      .executeRows();
   }
 
   /**
@@ -425,7 +438,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
    */
   @Transaction(policy = TranPolicy.required)
   @Override
-  public void insertUserAuth(final ActionContext context, final Long userId, final List<Long> roleIds) {
+  public void assignRoles(final ActionContext context, final Long userId, final List<Long> roleIds) {
     dataScopeRowGuard.assertUserVisible(context, userId);
     userRoleRelation.reassignRoles(userId, roleIds);
     authCacheInvalidator.onUsersChanged(List.of(userId));
@@ -467,9 +480,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
   public long updateUserProfile(final SysUser user) {
     checkUserFieldUnique("修改", user.getUserName(), user.getPhonenumber(), user.getEmail(), user.getUserId());
 //    return getBaseMapper().updateById(user);
-    return entityQuery.updatable(user)
-      .setSQLStrategy(SQLExecuteStrategyEnum.ONLY_NOT_NULL_COLUMNS)
-      .executeRows();
+    return patchUser(user);
   }
 
   /**
@@ -505,6 +516,38 @@ public class SystemUserServiceImpl implements ISystemUserService {
     final boolean updated = updateUserAvatar(userName, avatar);
     authCacheInvalidator.onUsersChanged(List.of(userId));
     return updated;
+  }
+
+  /**
+   * 修改本人密码: 旧密码须匹配且不得与新密码相同
+   */
+  @Override
+  public void updateMyPassword(final Long userId, final String userName, final String oldPassword, final String newPassword) {
+    final String password = getByIdNotNull(userId).getPassword();
+    if (!PasswordUtils.matchesPassword(oldPassword, password)) {
+      throw new ServiceException("修改密码失败，旧密码错误");
+    }
+    if (PasswordUtils.matchesPassword(newPassword, password)) {
+      throw new ServiceException("新密码不能与旧密码相同");
+    }
+    if (!resetUserPwd(userName, PasswordUtils.encryptPassword(newPassword))) {
+      throw new ServiceException("修改密码异常，请联系管理员");
+    }
+  }
+
+  /**
+   * 上传并更新本人头像: 校验图片类型后落盘
+   */
+  @Override
+  public String updateMyAvatarFile(final Long userId, final String userName, final UploadedFile file) throws IOException, InvalidExtensionException {
+    if (file == null || file.isEmpty()) {
+      throw new ServiceException("上传图片异常，请联系管理员");
+    }
+    final String avatar = FileUploadUtils.upload(kyouProperties.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION);
+    if (!updateMyAvatar(userId, userName, avatar)) {
+      throw new ServiceException("上传图片异常，请联系管理员");
+    }
+    return avatar;
   }
 
   /**
@@ -574,8 +617,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
       // 删除用户与群组关联
       .unlink(userGroupRelation::removeByUserIds)
       // 软删: 置删除标记
-      .delete(ids -> entityQuery.updatable(SysUser.class)
-        .setColumns(user -> user.delFlag().set(UserConstants.DELETED))
+      .delete(ids -> entityQuery.deletable(SysUser.class)
         .where(user -> user.userId().in(ids))
         .executeRows()));
     authCacheInvalidator.onUsersKicked(userIds);
@@ -622,7 +664,7 @@ public class SystemUserServiceImpl implements ISystemUserService {
           user.setUserId(u.getUserId());
           user.setUpdateBy(operName);
 //          getBaseMapper().updateById(user);
-          entityQuery.updatable(user).executeRows();
+          patchUser(user);
           // 导入会改部门/状态等会话载荷字段, 在线用户须重建
           authCacheInvalidator.onUsersChanged(List.of(u.getUserId()));
 
@@ -650,25 +692,15 @@ public class SystemUserServiceImpl implements ISystemUserService {
   }
 
   /**
-   * 查询部门是否存在用户
+   * 部门下是否还有用户(停用也算)
    *
    * @param deptId 部门ID
    * @return 结果
    */
   @Override
   public boolean checkDeptExistUser(final Long deptId) {
-//    return self.exists(
-//      query().eq(SysUser::getDeptId, deptId)
-//        .eq(SysUser::getStatus, UserConstants.NORMAL)
-//        .limit(1));
-//    return lambdaQuery().eq(SysUser::getDeptId, deptId)
-//      .eq(SysUser::getStatus, UserConstants.NORMAL)
-//      .exists();
     return entityQuery.queryable(SysUser.class)
-      .where(user -> {
-        user.deptId().eq(deptId);
-        user.status().eq(UserConstants.NORMAL);
-      })
+      .where(user -> user.deptId().eq(deptId))
       .any();
   }
 
@@ -686,16 +718,19 @@ public class SystemUserServiceImpl implements ISystemUserService {
     return entityQuery.queryable(SysUser.class)
       .where(user -> {
         user.userName().eq(userName);
-        user.delFlag().eq(UserConstants.NORMAL);
       })
       .select(SysUserProxy::userId)
       .singleOptional()
       .orElse(null);
   }
 
-  /** 根据用户ID查询用户 */
+  /** 根据用户ID查询用户, 不存在或已删除时抛业务异常 */
   @Override
   public SysUser getByIdNotNull(long userId) {
-    return entityQuery.queryable(SysUser.class).whereById(userId).singleNotNull();
+    final SysUser user = entityQuery.queryable(SysUser.class).whereById(userId).singleOrNull();
+    if (user == null) {
+      throw new ServiceException("用户不存在或已删除");
+    }
+    return user;
   }
 }

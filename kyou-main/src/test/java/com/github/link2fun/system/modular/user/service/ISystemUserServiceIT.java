@@ -18,6 +18,7 @@ import org.noear.solon.test.SolonJUnit5Extension;
 import org.noear.solon.test.SolonTest;
 import org.noear.solon.test.annotation.Rollback;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -117,6 +118,51 @@ public class ISystemUserServiceIT {
     assertNotNull(userService.selectUserByUserName(userName), "新账号应已落库");
   }
 
+  /** 导入更新只写非空列: Excel 里没有的密码/头像/登录信息不能被清空 */
+  @Rollback
+  @Test
+  public void importUpdateKeepsServerOwnedColumns() {
+    final String userName = "import-update-990004";
+    final SysUserReq.AddReq addReq = new SysUserReq.AddReq();
+    addReq.setDeptId(105L);
+    addReq.setUserName(userName);
+    addReq.setNickName("导入更新前");
+    addReq.setEmail("keep@example.com");
+    addReq.setPassword("old-password");
+    addReq.setRoleIds(new ArrayList<>());
+    addReq.setPostIds(new ArrayList<>());
+    final Long userId = userService.insertUser(addReq);
+
+    entityQuery.updatable(SysUser.class)
+      .setColumns(user -> {
+        user.avatar().set("/avatar/keep.png");
+        user.loginIp().set("10.0.0.1");
+        user.loginDate().set(LocalDateTime.of(2023, 11, 15, 6, 13, 20));
+        user.remark().set("keep-me");
+      })
+      .where(user -> user.userId().eq(userId))
+      .executeRows();
+    final SysUser before = entityQuery.queryable(SysUser.class).whereById(userId).singleNotNull();
+
+    final SysUserDTO row = new SysUserDTO();
+    row.setUserName(userName);
+    row.setNickName("导入更新后");
+    row.setDeptId(105L);
+    row.setStatus("0");
+    row.setSex("1");
+    final String message = userService.importUser(superAdmin(), List.of(row), true, "admin");
+    assertTrue(message.contains("更新成功"), message);
+
+    final SysUser after = entityQuery.queryable(SysUser.class).whereById(userId).singleNotNull();
+    assertEquals(before.getPassword(), after.getPassword(), "密码不应被导入清空");
+    assertEquals("/avatar/keep.png", after.getAvatar(), "头像不应被导入清空");
+    assertEquals("10.0.0.1", after.getLoginIp(), "登录 IP 不应被导入清空");
+    assertEquals(before.getLoginDate(), after.getLoginDate(), "登录时间不应被导入清空");
+    assertEquals("keep-me", after.getRemark(), "备注不应被导入清空");
+    assertEquals("keep@example.com", after.getEmail(), "未在 Excel 中的邮箱不应被清空");
+    assertEquals("导入更新后", after.getNickName(), "Excel 中的字段应更新");
+  }
+
   /**
    * 同名多行是数据错误(用户名应唯一), 查询侧抛异常暴露, 而不是静默取首行掩盖。
    */
@@ -140,7 +186,12 @@ public class ISystemUserServiceIT {
     insertSynthUser(userName, "同名二号");
     assertEquals(2, idsOfUserName(userName).size(), "前置: 库中已有两行同名账号");
 
-    assertThrows(EasyQuerySingleMoreElementException.class, () -> userService.selectUserRoleGroup(userName));
+    assertThrows(EasyQuerySingleMoreElementException.class, () -> userService.joinRoleNamesByUserName(userName));
+  }
+
+  /** 超管上下文: 导入更新走行准入时需要 */
+  private static ActionContext superAdmin() {
+    return ActionContext.builder().withUserId(1L).withDeptId(103L).build();
   }
 
   /** 按用户名取全部 userId, 升序 */

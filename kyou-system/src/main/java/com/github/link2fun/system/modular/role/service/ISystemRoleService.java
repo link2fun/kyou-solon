@@ -26,12 +26,12 @@ public interface ISystemRoleService {
   <T> Page<T> selectRoleList(ActionContext context, Page<SysRole> pageRequest, SysRoleSearchReq searchReq, Class<T> resultClass);
 
   /**
-   * 根据用户ID查询角色列表
+   * 查询全部角色并标记该用户已持有的(flag)
    *
    * @param userId 用户ID
-   * @return 角色列表
+   * @return 全部角色列表, 该用户已持有的 flag=true
    */
-  List<RoleDTO> selectRolesByUserId(Long userId);
+  List<RoleDTO> selectRolesWithOwnedFlag(Long userId);
 
   /**
    * 查询目标用户可持有的角色列表

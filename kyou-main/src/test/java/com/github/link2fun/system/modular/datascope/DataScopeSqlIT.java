@@ -85,7 +85,6 @@ public class DataScopeSqlIT {
     return entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .leftJoin(SysDept.class, (user, dept) -> user.deptId().eq(dept.deptId())).asAlias(SysDept.TABLE_ALIAS)
       .where((user, dept) -> {
-        user.delFlag().eq("0");
         dataScope.applyTo(user, dept.deptId(), user.userId());
       })
       .toSQL();
@@ -97,7 +96,6 @@ public class DataScopeSqlIT {
     return entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .leftJoin(SysDept.class, (user, dept) -> user.deptId().eq(dept.deptId())).asAlias(SysDept.TABLE_ALIAS)
       .where((user, dept) -> {
-        user.delFlag().eq("0");
         dataScope.applyTo(user, dept.deptId(), user.userId());
       })
       .toList().stream().map(SysUser::getUserName).collect(Collectors.toSet());
@@ -108,7 +106,6 @@ public class DataScopeSqlIT {
     final DataScope dataScope = scopeOf(context);
     return entityQuery.queryable(SysDept.class).asAlias(SysDept.TABLE_ALIAS)
       .where(_dept -> {
-        _dept.delFlag().eq("0");
         dataScope.applyTo(_dept, _dept.deptId(), null);
       })
       .toList().stream().map(SysDept::getDeptId).collect(Collectors.toSet());
@@ -219,7 +216,6 @@ public class DataScopeSqlIT {
   public void superAdminAddsNothing() {
     final String baseline = entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .leftJoin(SysDept.class, (user, dept) -> user.deptId().eq(dept.deptId())).asAlias(SysDept.TABLE_ALIAS)
-      .where((user, dept) -> user.delFlag().eq("0"))
       .toSQL();
 
     assertEquals(baseline, userListSQL(contextOf(SUPER_ADMIN_ID, DEPT_ID, 1L, "1")), "超管不应给查询加任何条件");
@@ -282,7 +278,6 @@ public class DataScopeSqlIT {
     final String sql = entityQuery.queryable(SysUser.class).asAlias(SysUser.TABLE_ALIAS)
       .leftJoin(SysDept.class, (user, dept) -> user.deptId().eq(dept.deptId()))
       .where((user, dept) -> {
-        user.delFlag().eq("0");
         dataScope.applyTo(user, dept.deptId(), user.userId());
       })
       .toSQL();

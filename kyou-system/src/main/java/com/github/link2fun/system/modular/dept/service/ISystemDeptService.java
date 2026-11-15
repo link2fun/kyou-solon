@@ -64,12 +64,12 @@ public interface ISystemDeptService {
   List<TreeSelect> buildDeptTreeSelect(List<SysDeptDTO> depts);
 
   /**
-   * 根据角色ID查询部门树信息
+   * 查询角色勾选的部门ID列表(父子联动严格模式下只回叶子)
    *
    * @param roleId 角色ID
-   * @return 选中部门列表
+   * @return 勾选部门ID列表
    */
-  List<Long> selectDeptListByRoleId(Long roleId);
+  List<Long> listCheckedDeptIdsByRoleId(Long roleId);
 
   /**
    * 根据部门ID查询信息
@@ -125,10 +125,10 @@ public interface ISystemDeptService {
   void updateDeptStatusNormal(List<Long> deptIds);
 
   /**
-   * 根据ID查询所有子部门
+   * 查询部门的全部后代部门
    *
    * @param deptId 部门ID
-   * @return 部门列表
+   * @return 后代部门列表
    */
-  List<SysDept> selectChildrenDeptById(Long deptId);
+  List<SysDept> selectDescendantDeptList(Long deptId);
 }

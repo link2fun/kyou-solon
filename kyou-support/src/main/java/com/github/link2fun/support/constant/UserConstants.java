@@ -42,9 +42,6 @@ public class UserConstants {
    */
   public static final String DEPT_DISABLE = "1";
 
-  /** 部门删除状态 */
-  public static final String DEPT_DELETED = "2";
-
   /**
    * 字典正常状态
    */
@@ -112,6 +109,4 @@ public class UserConstants {
    */
   public static final int PASSWORD_MIN_LENGTH = 5;
   public static final int PASSWORD_MAX_LENGTH = 20;
-
-  public static final String DELETED = "2";
 }

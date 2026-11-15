@@ -142,7 +142,7 @@ public class DataScopeRowGuardOpsIT {
     assertServiceException(() -> userService.deleteUserByIds(ordinary(), List.of(NONEXISTENT_ID)),
       "没有权限访问用户数据！");
     // 授权角色给范围外用户(admin 在部门 103)
-    assertServiceException(() -> userService.insertUserAuth(ordinary(), SUPER_ADMIN_ID, List.of(CUSTOM_SCOPE_ROLE_ID)),
+    assertServiceException(() -> userService.assignRoles(ordinary(), SUPER_ADMIN_ID, List.of(CUSTOM_SCOPE_ROLE_ID)),
       "没有权限访问用户数据！");
 
     // 超管用户: 受保护。删除入口先挡「当前用户不能删除」(超管删自己), 改用普通用户删超管证明 operable 接线
@@ -162,7 +162,7 @@ public class DataScopeRowGuardOpsIT {
 
     // 超管放行
     assertDoesNotThrow(() -> userService.updateUserStatus(superAdmin(), userStatusReq(ORDINARY_USER_ID, "1")));
-    assertDoesNotThrow(() -> userService.insertUserAuth(superAdmin(), ORDINARY_USER_ID, List.of(CUSTOM_SCOPE_ROLE_ID)));
+    assertDoesNotThrow(() -> userService.assignRoles(superAdmin(), ORDINARY_USER_ID, List.of(CUSTOM_SCOPE_ROLE_ID)));
   }
 
   @Test

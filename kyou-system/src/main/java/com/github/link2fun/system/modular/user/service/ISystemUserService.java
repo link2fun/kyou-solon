@@ -4,9 +4,12 @@ import com.github.link2fun.support.context.action.ActionContext;
 import com.github.link2fun.support.core.domain.dto.SysUserDTO;
 import com.github.link2fun.support.core.domain.entity.SysUser;
 import com.github.link2fun.support.core.page.Page;
+import com.github.link2fun.support.exception.file.InvalidExtensionException;
 import com.github.link2fun.system.modular.user.model.dto.AllocatedUserDTO;
 import com.github.link2fun.system.modular.user.model.req.*;
+import org.noear.solon.core.handle.UploadedFile;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -63,20 +66,20 @@ public interface ISystemUserService {
   SysUserDTO selectUserById(Long userId);
 
   /**
-   * 根据用户ID查询用户所属角色组
+   * 查询用户所属角色名并逗号拼接
    *
    * @param userName 用户名
-   * @return 结果
+   * @return 角色名串
    */
-  String selectUserRoleGroup(String userName);
+  String joinRoleNamesByUserName(String userName);
 
   /**
-   * 根据用户ID查询用户所属岗位组
+   * 查询用户所属岗位名并逗号拼接
    *
    * @param userName 用户名
-   * @return 结果
+   * @return 岗位名串
    */
-  String selectUserPostGroup(String userName);
+  String joinPostNamesByUserName(String userName);
 
   /** 判断登录账号是否未被占用(空值视为可用), 供注册等外部流程探测 */
   boolean isUserNameAvailable(String userName);
@@ -114,7 +117,7 @@ public interface ISystemUserService {
    * @param userId  用户ID
    * @param roleIds 角色组
    */
-  void insertUserAuth(final ActionContext context, Long userId, List<Long> roleIds);
+  void assignRoles(final ActionContext context, Long userId, List<Long> roleIds);
 
   /**
    * 修改用户状态(内部已完成操作权限/数据权限检查)
@@ -151,6 +154,26 @@ public interface ISystemUserService {
    * @return 结果
    */
   boolean updateMyAvatar(Long userId, String userName, String avatar);
+
+  /**
+   * 修改本人密码: 旧密码须匹配且不得与新密码相同, 失败抛业务异常
+   *
+   * @param userId      本人用户ID
+   * @param userName    用户名
+   * @param oldPassword 旧密码(明文)
+   * @param newPassword 新密码(明文)
+   */
+  void updateMyPassword(Long userId, String userName, String oldPassword, String newPassword);
+
+  /**
+   * 上传并更新本人头像: 校验图片类型后落盘, 失败抛业务异常
+   *
+   * @param userId   本人用户ID
+   * @param userName 用户名
+   * @param file     上传的图片文件
+   * @return 头像访问路径
+   */
+  String updateMyAvatarFile(Long userId, String userName, UploadedFile file) throws IOException, InvalidExtensionException;
 
   /**
    * 重置用户密码(内部已完成操作权限/数据权限检查与加密)
@@ -198,6 +221,6 @@ public interface ISystemUserService {
    */
   boolean checkDeptExistUser(Long deptId);
 
-  /** 根据用户ID查询用户 */
+  /** 根据用户ID查询用户, 不存在或已删除时抛业务异常 */
   SysUser getByIdNotNull(long userId);
 }
