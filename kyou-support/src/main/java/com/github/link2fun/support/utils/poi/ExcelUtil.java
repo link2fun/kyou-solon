@@ -1,7 +1,10 @@
 package com.github.link2fun.support.utils.poi;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.*;
 import com.github.link2fun.support.annotation.Excel;
@@ -20,7 +23,6 @@ import org.apache.poi.ooxml.POIXMLDocumentPart;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellRangeAddressList;
-import org.apache.poi.util.IOUtils;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.*;
 import org.noear.solon.Solon;
@@ -33,7 +35,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -139,9 +140,9 @@ public class ExcelUtil<T> {
   private final Map<Integer, Double> statistics = new HashMap<>();
 
   /**
-   * 数字格式
+   * 统计列的数字格式
    */
-  private static final DecimalFormat DOUBLE_FORMAT = new DecimalFormat("######0.00");
+  private static final String STATISTICS_FORMAT = "######0.00";
 
   /**
    * 实体对象
@@ -239,7 +240,7 @@ public class ExcelUtil<T> {
       log.error("导入Excel异常{}", e.getMessage());
       throw new UtilException(e.getMessage());
     } finally {
-      IOUtils.closeQuietly(is);
+      IoUtil.close(is);
     }
     return list;
   }
@@ -317,7 +318,7 @@ public class ExcelUtil<T> {
           Object val = this.getCellValue(row, entry.getKey());
 
           // 如果不存在实例则新建.
-          entity = (entity == null ? clazz.newInstance() : entity);
+          entity = (entity == null ? ReflectUtil.newInstance(clazz) : entity);
           // 从map中得到对应列的field.
           Field field = (Field) entry.getValue()[0];
           Excel attr = (Excel) entry.getValue()[1];
@@ -484,16 +485,13 @@ public class ExcelUtil<T> {
       final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
       wb.write(outputStream);
 
-      // outputStream 转为 InputStream
-      final InputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
-
-      final DownloadedFile downloadedFile = new DownloadedFile("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", inputStream, this.sheetName + ".xlsx");
+      final DownloadedFile downloadedFile = new DownloadedFile("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", IoUtil.toStream(outputStream), this.sheetName + ".xlsx");
 
       context.outputAsFile(downloadedFile);
     } catch (Exception e) {
       log.error("导出Excel异常{}", e.getMessage());
     } finally {
-      IOUtils.closeQuietly(wb);
+      IoUtil.close(wb);
     }
   }
 
@@ -515,8 +513,8 @@ public class ExcelUtil<T> {
       log.error("导出Excel异常{}", e.getMessage());
       throw new UtilException("导出Excel失败，请联系网站管理员！");
     } finally {
-      IOUtils.closeQuietly(wb);
-      IOUtils.closeQuietly(out);
+      IoUtil.close(wb);
+      IoUtil.close(out);
     }
   }
 
@@ -525,7 +523,7 @@ public class ExcelUtil<T> {
    */
   public void writeSheet() {
     // 取出一共有多少个sheet.
-    int sheetNo = Math.max(1, (int) Math.ceil(list.size() * 1.0 / sheetSize));
+    int sheetNo = Math.max(1, NumberUtil.ceilDiv(list.size(), sheetSize));
     for (int index = 0; index < sheetNo; index++) {
       createSheet(sheetNo, index);
 
@@ -594,7 +592,7 @@ public class ExcelUtil<T> {
             int subIndex = 0;
             for (Field subField : subFields) {
               if (subField.isAnnotationPresent(Excel.class)) {
-                subField.setAccessible(true);
+                ReflectUtil.setAccessible(subField);
                 Excel attr = subField.getAnnotation(Excel.class);
                 this.addCell(attr, row, (T) obj, subField, column + subIndex);
               }
@@ -964,13 +962,12 @@ public class ExcelUtil<T> {
    */
   public static String convertByExp(String propertyValue, String converterExp, String separator) {
     StringBuilder propertyString = new StringBuilder();
-    String[] convertSource = converterExp.split(",");
-    for (String item : convertSource) {
+    for (String item : StrUtil.split(converterExp, ',')) {
       String[] itemArray = item.split("=");
       if (StrUtil.containsAny(propertyValue, separator)) {
         for (String value : propertyValue.split(separator)) {
           if (itemArray[0].equals(value)) {
-            propertyString.append(itemArray[1] + separator);
+            propertyString.append(itemArray[1]).append(separator);
             break;
           }
         }
@@ -993,8 +990,7 @@ public class ExcelUtil<T> {
    */
   public static String reverseByExp(String propertyValue, String converterExp, String separator) {
     StringBuilder propertyString = new StringBuilder();
-    String[] convertSource = converterExp.split(",");
-    for (String item : convertSource) {
+    for (String item : StrUtil.split(converterExp, ',')) {
       String[] itemArray = item.split("=");
       if (StrUtil.containsAny(propertyValue, separator)) {
         for (String value : propertyValue.split(separator)) {
@@ -1044,9 +1040,9 @@ public class ExcelUtil<T> {
    */
   public String dataFormatHandlerAdapter(Object value, Excel excel, Cell cell) {
     try {
-      Object instance = excel.handler().newInstance();
-      Method formatMethod = excel.handler().getMethod("format", Object.class, String[].class, Cell.class, Workbook.class);
-      value = formatMethod.invoke(instance, value, excel.args(), cell, this.wb);
+      Object instance = ReflectUtil.newInstance(excel.handler());
+      Method formatMethod = ReflectUtil.getMethod(excel.handler(), "format", Object.class, String[].class, Cell.class, Workbook.class);
+      value = ReflectUtil.invoke(instance, formatMethod, value, excel.args(), cell, this.wb);
     } catch (Exception e) {
       log.error("不能格式化数据{} {}", e.getMessage(), excel.handler());
     }
@@ -1084,31 +1080,28 @@ public class ExcelUtil<T> {
       for (Integer key : keys) {
         cell = row.createCell(key);
         cell.setCellStyle(styles.get("total"));
-        cell.setCellValue(DOUBLE_FORMAT.format(statistics.get(key)));
+        cell.setCellValue(NumberUtil.decimalFormat(STATISTICS_FORMAT, statistics.get(key)));
       }
       statistics.clear();
     }
   }
 
   /**
-   * 编码文件名
+   * 生成随机文件名(UUID_原名.xlsx)
    */
   public String encodingFilename(String filename) {
-    filename = UUID.randomUUID() + "_" + filename + ".xlsx";
+    filename = IdUtil.randomUUID() + "_" + filename + ".xlsx";
     return filename;
   }
 
   /**
-   * 获取下载路径
+   * 取下载路径并确保目录存在
    *
    * @param filename 文件名称
    */
   public String getAbsoluteFile(String filename) {
     String downloadPath = Solon.context().getBean(KyouProperties.class).getDownloadPath() + filename;
-    File desc = new File(downloadPath);
-    if (!desc.getParentFile().exists()) {
-      desc.getParentFile().mkdirs();
-    }
+    FileUtil.mkParentDirs(FileUtil.file(downloadPath));
     return downloadPath;
   }
 
@@ -1123,33 +1116,9 @@ public class ExcelUtil<T> {
   private Object getTargetValue(T vo, Field field, Excel excel) throws Exception {
     Object o = field.get(vo);
     if (StrUtil.isNotBlank(excel.targetAttr())) {
-      String target = excel.targetAttr();
-      if (target.contains(".")) {
-        String[] targets = target.split("[.]");
-        for (String name : targets) {
-          o = getValue(o, name);
-        }
-      } else {
-        o = getValue(o, target);
+      for (String name : StrUtil.split(excel.targetAttr(), '.')) {
+        o = ReflectUtil.getFieldValue(o, name);
       }
-    }
-    return o;
-  }
-
-  /**
-   * 以类的属性的get方法方法形式获取值
-   *
-   * @param o
-   * @param name
-   * @return value
-   * @throws Exception
-   */
-  private Object getValue(Object o, String name) throws Exception {
-    if (ObjectUtil.isNotNull(o) && StrUtil.isNotBlank(name)) {
-      Class<?> clazz = o.getClass();
-      Field field = clazz.getDeclaredField(name);
-      field.setAccessible(true);
-      o = field.get(o);
     }
     return o;
   }
@@ -1169,15 +1138,15 @@ public class ExcelUtil<T> {
   public List<Object[]> getFields() {
     List<Object[]> fields = new ArrayList<>();
     List<Field> tempFields = new ArrayList<>();
-    tempFields.addAll(Arrays.asList(clazz.getSuperclass().getDeclaredFields()));
-    tempFields.addAll(Arrays.asList(clazz.getDeclaredFields()));
+    CollUtil.addAll(tempFields, clazz.getSuperclass().getDeclaredFields());
+    CollUtil.addAll(tempFields, clazz.getDeclaredFields());
     for (Field field : tempFields) {
       if (!ArrayUtil.contains(this.excludeFields, field.getName())) {
         // 单注解
         if (field.isAnnotationPresent(Excel.class)) {
           Excel attr = field.getAnnotation(Excel.class);
           if (attr != null && (attr.type() == Excel.Type.ALL || attr.type() == type)) {
-            field.setAccessible(true);
+            ReflectUtil.setAccessible(field);
             fields.add(new Object[]{field, attr});
           }
           if (Collection.class.isAssignableFrom(field.getType())) {
@@ -1195,7 +1164,7 @@ public class ExcelUtil<T> {
           for (Excel attr : excels) {
             if (!ArrayUtil.contains(this.excludeFields, field.getName() + "." + attr.targetAttr())
               && (attr != null && (attr.type() == Excel.Type.ALL || attr.type() == type))) {
-              field.setAccessible(true);
+              ReflectUtil.setAccessible(field);
               fields.add(new Object[]{field, attr});
             }
           }
@@ -1263,9 +1232,9 @@ public class ExcelUtil<T> {
             val = DateUtil.getJavaDate((Double) val); // POI Excel 日期格式转换
           } else {
             if ((Double) val % 1 != 0) {
-              val = new BigDecimal(val.toString());
+              val = NumberUtil.toBigDecimal(val.toString());
             } else {
-              val = new DecimalFormat("0").format(val);
+              val = NumberUtil.decimalFormat("0", val);
             }
           }
         } else if (cell.getCellType() == CellType.STRING) {

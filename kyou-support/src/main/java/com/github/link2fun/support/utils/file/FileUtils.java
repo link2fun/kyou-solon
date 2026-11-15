@@ -1,7 +1,5 @@
 package com.github.link2fun.support.utils.file;
 
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.stream.StreamUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.link2fun.support.config.KyouProperties;
@@ -13,7 +11,10 @@ import org.noear.solon.Solon;
 import org.noear.solon.annotation.Component;
 import org.noear.solon.core.handle.Context;
 
-import java.io.*;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -26,32 +27,6 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class FileUtils {
   public static String FILENAME_PATTERN = "[a-zA-Z0-9_\\-|.\\u4e00-\\u9fa5]+";
-
-  /**
-   * 输出指定文件的byte数组
-   *
-   * @param filePath 文件路径
-   * @param os       输出流
-   */
-  public static void writeBytes(String filePath, OutputStream os) throws IOException {
-
-    FileInputStream fis = null;
-    try {
-      File file = new File(filePath);
-      if (!file.exists()) {
-        throw new FileNotFoundException(filePath);
-      }
-      fis = new FileInputStream(file);
-      byte[] b = new byte[1024];
-      int length;
-      while ((length = fis.read(b)) > 0) {
-        os.write(b, 0, length);
-      }
-    } finally {
-      IOUtils.close(os);
-      IOUtils.close(fis);
-    }
-  }
 
   /**
    * 写数据到文件中

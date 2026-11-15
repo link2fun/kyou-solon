@@ -36,6 +36,7 @@
     <sa-token.version>1.46.0</sa-token.version>
     <poi.version>5.5.1</poi.version>
     <easy-query.version>3.2.16</easy-query.version>
+    <hutool.version>5.8.48</hutool.version>
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -88,7 +89,12 @@
         <!-- 注意这里是import -->
         <scope>import</scope>
       </dependency>
-      <!-- Apache POI -->
+      <!-- Apache POI: poi 与 poi-ooxml 必须同版, 混版会在运行期缺类(如 5.5 的 POIException) -->
+      <dependency>
+        <groupId>org.apache.poi</groupId>
+        <artifactId>poi</artifactId>
+        <version>${poi.version}</version>
+      </dependency>
       <dependency>
         <groupId>org.apache.poi</groupId>
         <artifactId>poi-ooxml</artifactId>

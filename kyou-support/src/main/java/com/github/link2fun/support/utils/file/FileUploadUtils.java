@@ -83,7 +83,7 @@ public class FileUploadUtils {
    * @param baseDir          相对应用的基目录
    * @param file             上传的文件
    * @param allowedExtension 上传文件类型
-   * @return 返回上传成功的文件名
+   * @return 上传文件的资源访问路径(/profile/...)
    * @throws FileSizeLimitExceededException       如果超出最大大小
    * @throws FileNameLengthLimitExceededException 文件名太长
    * @throws IOException                          比如读写文件出错时

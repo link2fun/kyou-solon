@@ -4,7 +4,6 @@ import cn.hutool.core.date.DateException;
 import cn.hutool.core.date.DateUtil;
 
 import java.lang.management.ManagementFactory;
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.*;
 import java.util.Date;
@@ -21,8 +20,6 @@ public class DateUtils extends DateUtil {
   public static String YYYY_MM = "yyyy-MM";
 
   public static String YYYY_MM_DD = "yyyy-MM-dd";
-
-  public static String YYYYMMDDHHMMSS = "yyyyMMddHHmmss";
 
   public static String YYYY_MM_DD_HH_MM_SS = "yyyy-MM-dd HH:mm:ss";
 
@@ -49,32 +46,12 @@ public class DateUtils extends DateUtil {
     return dateTimeNow(YYYY_MM_DD);
   }
 
-  public static String getTime() {
-    return dateTimeNow(YYYY_MM_DD_HH_MM_SS);
-  }
-
-  public static String dateTimeNow() {
-    return dateTimeNow(YYYYMMDDHHMMSS);
-  }
-
   public static String dateTimeNow(final String format) {
     return parseDateToStr(format, new Date());
   }
 
-  public static String dateTime(final Date date) {
-    return parseDateToStr(YYYY_MM_DD, date);
-  }
-
   public static String parseDateToStr(final String format, final Date date) {
     return new SimpleDateFormat(format).format(date);
-  }
-
-  public static Date dateTime(final String format, final String ts) {
-    try {
-      return new SimpleDateFormat(format).parse(ts);
-    } catch (ParseException e) {
-      throw new RuntimeException(e);
-    }
   }
 
   /**
@@ -83,14 +60,6 @@ public class DateUtils extends DateUtil {
   public static String datePath() {
     Date now = new Date();
     return DateUtil.format(now, "yyyy/MM/dd");
-  }
-
-  /**
-   * 日期路径 即年/月/日 如20180808
-   */
-  public static String dateTime() {
-    Date now = new Date();
-    return DateUtil.format(now, "yyyyMMdd");
   }
 
   /**
@@ -113,13 +82,6 @@ public class DateUtils extends DateUtil {
   public static Date getServerStartDate() {
     long time = ManagementFactory.getRuntimeMXBean().getStartTime();
     return new Date(time);
-  }
-
-  /**
-   * 计算相差天数
-   */
-  public static int differentDaysByMillisecond(Date date1, Date date2) {
-    return Math.abs((int) ((date2.getTime() - date1.getTime()) / (1000 * 3600 * 24)));
   }
 
   /**
