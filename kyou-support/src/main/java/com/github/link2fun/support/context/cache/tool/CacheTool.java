@@ -18,7 +18,8 @@ public class CacheTool {
   }
 
 
-  public static <R> R cacheGet(final String prefix, final String param, Supplier<R> valueLoader) {
+  /** 读缓存, 未命中执行加载器并把结果回写缓存(无过期时间) */
+  public static <R> R getOrLoad(final String prefix, final String param, Supplier<R> valueLoader) {
     R result = get(prefix + param);
     if (result == null) {
       result = valueLoader.get();

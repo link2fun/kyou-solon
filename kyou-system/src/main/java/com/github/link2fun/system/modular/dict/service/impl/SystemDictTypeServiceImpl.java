@@ -111,7 +111,7 @@ public class SystemDictTypeServiceImpl implements ISystemDictTypeService {
    * @return 字典数据集合信息
    */
   @Override
-  public List<SysDictDataDTO> selectDictDataByType(final String dictType) {
+  public List<SysDictDataDTO> loadDictDataByType(final String dictType) {
 
     // 有缓存则取缓存
     final List<SysDictDataDTO> dictDataList = DictUtils.getDictCache(dictType);

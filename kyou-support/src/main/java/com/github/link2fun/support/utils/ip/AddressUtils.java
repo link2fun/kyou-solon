@@ -26,7 +26,7 @@ public class AddressUtils {
 
   /** 获取地址(带缓存) */
   public static String getRealAddressByIP(String ip) {
-    return CacheTool.cacheGet("ip2address:", ip, () -> _getRealAddressByIP(ip));
+    return CacheTool.getOrLoad("ip2address:", ip, () -> _getRealAddressByIP(ip));
   }
 
   private static String _getRealAddressByIP(String ip) {

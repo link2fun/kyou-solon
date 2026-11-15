@@ -66,7 +66,7 @@ public class SystemDictDataController {
    */
   @Mapping(value = "/type/{dictType}", method = MethodType.GET)
   public Resp<List<SysDictDataDTO>> dictType(@Path String dictType) {
-    List<SysDictDataDTO> data = dictTypeService.selectDictDataByType(dictType);
+    List<SysDictDataDTO> data = dictTypeService.loadDictDataByType(dictType);
     if (ObjectUtil.isNull(data)) {
       data = new ArrayList<>();
     }
@@ -84,7 +84,7 @@ public class SystemDictDataController {
   }
 
   /**
-   * 修改保存字典类型
+   * 修改保存字典数据
    */
   @SaCheckPermission("system:dict:edit")
   @Log(title = "字典数据", businessType = BusinessType.UPDATE)
@@ -94,10 +94,10 @@ public class SystemDictDataController {
   }
 
   /**
-   * 删除字典类型
+   * 删除字典数据
    */
   @SaCheckPermission("system:dict:remove")
-  @Log(title = "字典类型", businessType = BusinessType.DELETE)
+  @Log(title = "字典数据", businessType = BusinessType.DELETE)
   @Mapping(value = "/{dictCodes}", method = MethodType.DELETE)
   public Resp<Void> remove(@Path List<Long> dictCodes) {
     dictDataService.deleteDictDataByIds(dictCodes);

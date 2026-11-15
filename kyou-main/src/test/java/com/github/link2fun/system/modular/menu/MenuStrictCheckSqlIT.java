@@ -87,8 +87,8 @@ public class MenuStrictCheckSqlIT {
     assertFalse(roleIds.isEmpty(), "开发库应有角色-菜单关联数据");
 
     for (final Long roleId : roleIds) {
-      final List<Long> checked = menuService.selectMenuListByRoleId(roleId, false);
-      final List<Long> strict = menuService.selectMenuListByRoleId(roleId, true);
+      final List<Long> checked = menuService.listCheckedMenuIdsByRoleId(roleId, false);
+      final List<Long> strict = menuService.listCheckedMenuIdsByRoleId(roleId, true);
 
       // 独立推导: 已勾选菜单的父 id(0 是虚拟根, 不参与排除)
       final Set<Long> checkedParentIds = entityQuery.queryable(SysMenu.class)
@@ -112,7 +112,7 @@ public class MenuStrictCheckSqlIT {
   void emptyRoleReturnsEmpty() {
     final Long absentRoleId = 987654321L;
 
-    assertTrue(menuService.selectMenuListByRoleId(absentRoleId, false).isEmpty());
-    assertTrue(menuService.selectMenuListByRoleId(absentRoleId, true).isEmpty());
+    assertTrue(menuService.listCheckedMenuIdsByRoleId(absentRoleId, false).isEmpty());
+    assertTrue(menuService.listCheckedMenuIdsByRoleId(absentRoleId, true).isEmpty());
   }
 }

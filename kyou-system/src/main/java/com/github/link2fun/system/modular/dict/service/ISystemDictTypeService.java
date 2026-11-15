@@ -15,7 +15,7 @@ import java.util.List;
  */
 public interface ISystemDictTypeService {
   /**
-   * 根据条件分页查询字典类型
+   * 根据条件查询字典类型
    *
    * @param searchReq 字典类型查询条件
    * @return 字典类型集合信息
@@ -39,12 +39,12 @@ public interface ISystemDictTypeService {
   <T> List<T> selectDictTypeAll(Class<T> resultClass);
 
   /**
-   * 根据字典类型查询字典数据
+   * 按字典类型加载字典数据(读缓存, 未命中查库并回写缓存)
    *
    * @param dictType 字典类型
    * @return 字典数据集合信息
    */
-  List<SysDictDataDTO> selectDictDataByType(String dictType);
+  List<SysDictDataDTO> loadDictDataByType(String dictType);
 
   /**
    * 根据字典类型ID查询信息

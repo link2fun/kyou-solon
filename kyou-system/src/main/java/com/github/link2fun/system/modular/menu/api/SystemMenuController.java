@@ -67,7 +67,7 @@ public class SystemMenuController {
   public MenuTreeSelectResponse roleMenuTreeselect(@Path("roleId") Long roleId) {
     List<SysMenuDTO> menus = menuService.selectMenuList(ActionContext.current().getUserId(), SysMenuDTO.class);
     MenuTreeSelectResponse response = new MenuTreeSelectResponse();
-    response.setCheckedKeys(menuService.selectMenuListByRoleId(roleId).stream().map(Convert::toStr).collect(Collectors.toList()));
+    response.setCheckedKeys(menuService.listCheckedMenuIdsByRoleId(roleId).stream().map(Convert::toStr).collect(Collectors.toList()));
     response.setMenus(menuService.buildMenuTreeSelect(menus));
     return response;
   }

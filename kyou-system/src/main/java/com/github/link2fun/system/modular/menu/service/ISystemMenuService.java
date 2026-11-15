@@ -53,12 +53,12 @@ public interface ISystemMenuService {
   List<SysMenuDTO> selectMenuTreeByUserId(Long userId);
 
   /**
-   * 根据角色ID查询菜单树信息
+   * 查询角色勾选的菜单ID列表(父子联动严格模式下只回叶子)
    *
    * @param roleId 角色ID
-   * @return 选中菜单列表
+   * @return 勾选菜单ID列表
    */
-  List<Long> selectMenuListByRoleId(Long roleId);
+  List<Long> listCheckedMenuIdsByRoleId(Long roleId);
 
   /**
    * 构建前端路由所需要的菜单
@@ -120,5 +120,5 @@ public interface ISystemMenuService {
   <T> List<T> selectMenuTreeAll(Class<T> resultClass);
 
 
-  List<Long> selectMenuListByRoleId(Long roleId, boolean menuCheckStrictly);
+  List<Long> listCheckedMenuIdsByRoleId(Long roleId, boolean menuCheckStrictly);
 }

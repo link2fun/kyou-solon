@@ -188,14 +188,14 @@ public class SystemMenuServiceImpl implements ISystemMenuService {
    * @return 选中菜单列表
    */
   @Override
-  public List<Long> selectMenuListByRoleId(final Long roleId) {
+  public List<Long> listCheckedMenuIdsByRoleId(final Long roleId) {
 
     Boolean menuCheckStrictly = entityQuery.queryable(SysRole.class)
       .whereById(roleId)
       .select(SysRoleProxy::menuCheckStrictly)
       .singleNotNull();
 
-    return self.selectMenuListByRoleId(roleId, menuCheckStrictly);
+    return self.listCheckedMenuIdsByRoleId(roleId, menuCheckStrictly);
 
   }
 
@@ -416,7 +416,7 @@ public class SystemMenuServiceImpl implements ISystemMenuService {
   }
 
   @Override
-  public List<Long> selectMenuListByRoleId(Long roleId, boolean menuCheckStrictly) {
+  public List<Long> listCheckedMenuIdsByRoleId(Long roleId, boolean menuCheckStrictly) {
     return entityQuery.queryable(SysMenu.class)
       .where(menu -> {
         menu.roleMenuList().any(roleMenu -> roleMenu.roleId().eq(roleId));
