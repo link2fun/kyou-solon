@@ -10,8 +10,7 @@ import com.github.link2fun.system.modular.useronline.service.ISystemUserOnlineSe
 import lombok.extern.slf4j.Slf4j;
 import org.noear.solon.annotation.Component;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,106 +18,46 @@ import java.util.Objects;
 @Component
 public class SystemUserOnlineServiceImpl implements ISystemUserOnlineService {
 
-  /**
-   * 通过登录地址查询信息
-   *
-   * @param ipaddr 登录地址
-   * @param user   用户信息
-   * @return 在线用户信息
-   */
-  @Override
-  public SysUserOnline selectOnlineByIpaddr(String ipaddr, SessionUser user) {
-    if (StrUtil.equals(ipaddr, user.getIpaddr())) {
-      return loginUserToUserOnline(user);
-    }
-    return null;
-  }
-
-  /**
-   * 通过用户名称查询信息
-   *
-   * @param userName 用户名称
-   * @param user     用户信息
-   * @return 在线用户信息
-   */
-  @Override
-  public SysUserOnline selectOnlineByUserName(String userName, SessionUser user) {
-    if (StrUtil.equals(userName, user.getUsername())) {
-      return loginUserToUserOnline(user);
-    }
-    return null;
-  }
-
-  /**
-   * 通过登录地址/用户名称查询信息
-   *
-   * @param ipaddr   登录地址
-   * @param userName 用户名称
-   * @param user     用户信息
-   * @return 在线用户信息
-   */
-  @Override
-  public SysUserOnline selectOnlineByInfo(String ipaddr, String userName, SessionUser user) {
-    if (StrUtil.equals(ipaddr, user.getIpaddr()) && StrUtil.equals(userName, user.getUsername())) {
-      return loginUserToUserOnline(user);
-    }
-    return null;
-  }
-
-  /**
-   * 设置在线用户信息
-   *
-   * @param user 用户信息
-   * @return 在线用户
-   */
-  @Override
-  public SysUserOnline loginUserToUserOnline(SessionUser user) {
-    if (ObjectUtil.isNull(user) || ObjectUtil.isNull(user.getUser())) {
-      return null;
-    }
-    SysUserOnline sysUserOnline = new SysUserOnline();
-    sysUserOnline.setTokenId(user.getToken());
-    sysUserOnline.setUserName(user.getUsername());
-    sysUserOnline.setIpaddr(user.getIpaddr());
-    sysUserOnline.setLoginLocation(user.getLoginLocation());
-    sysUserOnline.setBrowser(user.getBrowser());
-    sysUserOnline.setOs(user.getOs());
-    sysUserOnline.setLoginTime(user.getLoginTime());
-    if (ObjectUtil.isNotNull(user.getUser().getDept())) {
-      sysUserOnline.setDeptName(user.getUser().getDept().getDeptName());
-    }
-    return sysUserOnline;
-  }
-
-  /**
-   * 查询在线用户列表, 支持按登录地址/用户名称过滤
-   *
-   * @param pageRequest 分页参数(由调用方从请求解析)
-   * @param ipaddr      登录地址, 可空
-   * @param userName    用户名称, 可空
-   * @return 在线用户分页结果
-   */
+  /** 查询在线用户列表: 先按条件过滤全部会话, 再排序分页 */
   @Override
   public Page<SysUserOnline> selectOnlineUserList(final Page<SessionUser> pageRequest,
                                                   final String ipaddr, final String userName) {
-    // 会话列表来自 sa-token, 无法在库侧分页, 因此先取全量再按请求切片
-    final Page<SessionUser> onlineUserPage = pageRequest.buildPage(SaSessionBizTool.listOnlineSessionUsers());
+    return pageOnlineUsers(SaSessionBizTool.listOnlineSessionUsers(), pageRequest, ipaddr, userName);
+  }
 
-    final List<SysUserOnline> userOnlineList = new ArrayList<>();
-    for (final SessionUser selectedUser : onlineUserPage.getRecords()) {
-      if (StrUtil.isNotBlank(ipaddr) && StrUtil.isNotBlank(userName)) {
-        userOnlineList.add(selectOnlineByInfo(ipaddr, userName, selectedUser));
-      } else if (StrUtil.isNotBlank(ipaddr)) {
-        userOnlineList.add(selectOnlineByIpaddr(ipaddr, selectedUser));
-      } else if (StrUtil.isNotBlank(userName) && ObjectUtil.isNotNull(selectedUser.getUser())) {
-        userOnlineList.add(selectOnlineByUserName(userName, selectedUser));
-      } else {
-        userOnlineList.add(loginUserToUserOnline(selectedUser));
-      }
+  /** 过滤、排序、分页再转换; 包私有供单测直接喂会话列表 */
+  Page<SysUserOnline> pageOnlineUsers(final List<SessionUser> sessions, final Page<SessionUser> pageRequest,
+                                      final String ipaddr, final String userName) {
+    final List<SessionUser> matched = sessions.stream()
+      .filter(session -> Objects.nonNull(session.getUser()))
+      .filter(session -> matches(session, ipaddr, userName))
+      .sorted(Comparator.comparing(SessionUser::getLoginTime, Comparator.nullsLast(Comparator.reverseOrder())))
+      .toList();
+
+    final Page<SessionUser> page = pageRequest.buildPage(matched);
+    return page.convert(page.getRecords().stream().map(this::toUserOnline).toList());
+  }
+
+  /** IP 与用户名都按包含匹配, 空条件不参与过滤 */
+  private boolean matches(final SessionUser session, final String ipaddr, final String userName) {
+    final boolean ipMatches = StrUtil.isBlank(ipaddr) || StrUtil.contains(session.getIpaddr(), ipaddr);
+    final boolean nameMatches = StrUtil.isBlank(userName) || StrUtil.contains(session.getUsername(), userName);
+    return ipMatches && nameMatches;
+  }
+
+  /** 会话转在线用户行 */
+  private SysUserOnline toUserOnline(final SessionUser session) {
+    final SysUserOnline online = new SysUserOnline();
+    online.setTokenId(session.getToken());
+    online.setUserName(session.getUsername());
+    online.setIpaddr(session.getIpaddr());
+    online.setLoginLocation(session.getLoginLocation());
+    online.setBrowser(session.getBrowser());
+    online.setOs(session.getOs());
+    online.setLoginTime(session.getLoginTime());
+    if (ObjectUtil.isNotNull(session.getUser().getDept())) {
+      online.setDeptName(session.getUser().getDept().getDeptName());
     }
-    // 不匹配过滤条件的项为 null, 需剔除; 逆序让最近登录的排前面
-    userOnlineList.removeIf(Objects::isNull);
-    Collections.reverse(userOnlineList);
-    return onlineUserPage.convert(userOnlineList);
+    return online;
   }
 }
