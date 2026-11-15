@@ -99,5 +99,5 @@ public interface ISysJobService {
    * @param jobName 任务名称
    * @return 任务信息
    */
-  SysJob jobGet(String jobName);
+  SysJob selectJobByJobName(String jobName);
 }

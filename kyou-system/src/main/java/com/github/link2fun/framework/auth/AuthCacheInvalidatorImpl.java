@@ -1,6 +1,8 @@
 package com.github.link2fun.framework.auth;
 
 import cn.hutool.core.collection.CollectionUtil;
+import com.github.link2fun.support.tx.SolonTransactionScope;
+import com.github.link2fun.support.tx.TransactionScope;
 import lombok.extern.slf4j.Slf4j;
 import org.noear.solon.annotation.Component;
 import org.noear.solon.annotation.Inject;

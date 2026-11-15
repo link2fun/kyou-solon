@@ -29,7 +29,7 @@ class JobInterceptorImplTest {
     private SysJob row;
 
     @Override
-    public SysJob jobGet(final String jobName) {
+    public SysJob selectJobByJobName(final String jobName) {
       jobGetCalls.add(jobName);
       return row;
     }

@@ -42,7 +42,7 @@ public class JobInterceptorImpl implements JobInterceptor {
 
     // 引擎键即任务名, 按名直取行
     final String jobName = job.getName();
-    final SysJob _job = jobService.jobGet(jobName);
+    final SysJob _job = jobService.selectJobByJobName(jobName);
     if (Objects.isNull(_job)) {
       // 非 DB 来源的任务(如 @Scheduled 注解)没有 sys_job 行, 放行不记日志
       handler.handle(job.getContext());

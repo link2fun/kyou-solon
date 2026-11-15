@@ -200,12 +200,11 @@ public class SysJobServiceImpl implements ISysJobService {
   }
 
   /**
-   * 立即运行任务: 任务不存在时抛业务异常, 计时与日志由拦截器统一记录
+   * 立即运行任务: 不加事务, 任务执行不得复用请求事务; 任务不存在时抛业务异常, 计时与日志由拦截器统一记录
    *
    * @param jobId 任务ID
    */
   @Override
-  @Transaction
   public void run(Long jobId) throws Throwable {
     final SysJob sysJob = entityQuery.queryable(SysJob.class)
       .where(s -> s.jobId().eq(jobId))
@@ -296,7 +295,7 @@ public class SysJobServiceImpl implements ISysJobService {
    * @return 任务信息
    */
   @Override
-  public SysJob jobGet(final String jobName) {
+  public SysJob selectJobByJobName(final String jobName) {
     return entityQuery.queryable(SysJob.class)
       .where(s -> s.jobName().eq(jobName))
       .singleOrNull();
