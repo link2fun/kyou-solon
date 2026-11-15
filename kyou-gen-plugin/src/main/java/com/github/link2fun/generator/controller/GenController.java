@@ -2,11 +2,11 @@ package com.github.link2fun.generator.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.convert.Convert;
-import com.github.link2fun.generator.domain.GenTable;
 import com.github.link2fun.generator.domain.GenTableColumn;
 import com.github.link2fun.generator.domain.dto.GenTableDTO;
 import com.github.link2fun.generator.domain.req.GenTableModifyReq;
 import com.github.link2fun.generator.domain.req.GenTableSearchReq;
+import com.github.link2fun.generator.domain.vo.GenTableDetailResponse;
 import com.github.link2fun.generator.service.IGenTableColumnService;
 import com.github.link2fun.generator.service.IGenTableService;
 import com.github.link2fun.support.annotation.Log;
@@ -20,7 +20,6 @@ import org.noear.solon.core.handle.MethodType;
 import org.noear.solon.validation.annotation.Validated;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -50,19 +49,18 @@ public class GenController {
   }
 
   /**
-   * 修改代码生成业务
+   * 查询代码生成业务详情
    */
   @SaCheckPermission("tool:gen:query")
   @Mapping(value = "/{tableId}", method = MethodType.GET)
-  public Resp<Map<String, Object>> getInfo(@Path Long tableId) {
-    GenTable table = genTableService.selectGenTableById(tableId);
-    List<GenTable> tables = genTableService.selectGenTableAll();
-    List<GenTableColumn> tableColumnList = genTableColumnService.selectGenTableColumnListByTableId(tableId);
-    Map<String, Object> map = new HashMap<>();
-    map.put("info", table);
-    map.put("rows", tableColumnList);
-    map.put("tables", tables);
-    return Resp.successData(map);
+  public GenTableDetailResponse getInfo(@Path Long tableId) {
+    GenTableDetailResponse response = new GenTableDetailResponse();
+    GenTableDetailResponse.Payload payload = new GenTableDetailResponse.Payload();
+    payload.setInfo(genTableService.selectGenTableById(tableId));
+    payload.setRows(genTableColumnService.selectGenTableColumnListByTableId(tableId));
+    payload.setTables(genTableService.selectGenTableAll());
+    response.setData(payload);
+    return response;
   }
 
   /**
@@ -154,13 +152,13 @@ public class GenController {
   }
 
   /**
-   * 同步数据库
+   * 从数据库同步表字段到生成配置
    */
   @SaCheckPermission("tool:gen:edit")
   @Log(title = "代码生成", businessType = BusinessType.UPDATE)
   @Mapping(value = "/synchDb/{tableName}", method = MethodType.GET)
-  public Resp<Void> syncDb(@Path("tableName") String tableName) {
-    genTableService.syncDb(tableName);
+  public Resp<Void> syncColumnsFromDb(@Path("tableName") String tableName) {
+    genTableService.syncColumnsFromDb(tableName);
     return Resp.success();
   }
 

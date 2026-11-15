@@ -35,14 +35,6 @@ public interface IGenTableColumnService {
    */
   long updateGenTableColumn(List<GenTableColumn> genTableColumn);
 
-  /**
-   * 删除业务字段信息
-   *
-   * @param ids 需要删除的数据ID
-   * @return 结果
-   */
-  long deleteGenTableColumnByIds(String ids);
-
   List<GenTableColumn> selectDbTableColumnsByName(String tableName);
 
   /**

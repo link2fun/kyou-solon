@@ -3,7 +3,6 @@ package com.github.link2fun.generator.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
@@ -30,19 +29,15 @@ import com.github.link2fun.support.core.page.Page;
 import com.github.link2fun.support.exception.ServiceException;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import org.anyline.proxy.ServiceProxy;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
-import org.noear.solon.Solon;
 import org.noear.solon.annotation.Component;
 import org.noear.solon.annotation.Inject;
-import org.noear.solon.core.BeanWrap;
 import org.noear.solon.data.annotation.Transaction;
 
-import javax.sql.DataSource;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -123,36 +118,19 @@ public class GenTableServiceImpl implements IGenTableService {
   @Override
   public Page<GenTableDTO> selectDbTableList(GenTableSearchReq searchReq) {
 
-    String anylineServiceName = Solon.context().getWrapsOfType(DataSource.class).stream().filter(BeanWrap::typed)
-      .findFirst().map(BeanWrap::name).orElse("default");
-
-    var tables = ServiceProxy.service(anylineServiceName).metadata().tables();
-    List<GenTableDTO> dataList = tables.values().stream()
-      .filter(info -> !StrUtil.containsAny(info.getName(), "qrtz_", "gen_"))
-      .map(t -> {
-        GenTableDTO genT = new GenTableDTO();
-        genT.setTableName(t.getName());
-        genT.setTableComment(t.getComment());
-        genT.setCreateTime(LocalDateTimeUtil.of(t.getCreateTime()));
-        genT.setUpdateTime(LocalDateTimeUtil.of(t.getUpdateTime()));
-        return genT;
-
-      })
+    List<GenTableDTO> dataList = selectDbTables().stream()
+      .filter(info -> !StrUtil.containsAny(info.getTableName(), "qrtz_", "gen_"))
+      .map(t -> BeanUtil.toBean(t, GenTableDTO.class))
       // 根据查询条件进行过滤
       .filter(t -> StrUtil.isBlank(searchReq.getTableName()) || StrUtil.contains(t.getTableName(), searchReq.getTableName()))
       .filter(t -> StrUtil.isBlank(searchReq.getTableComment()) || StrUtil.contains(t.getTableComment(), searchReq.getTableComment()))
       .toList();
 
-
     // 构建返回结果
     Page<GenTableDTO> _page = new Page<>();
     _page.setTotal(dataList.size());
     _page.setRecords(dataList);
-    _page.setCurrent(_page.getCurrent());
-    _page.setSize(_page.getSize());
     return _page;
-
-
   }
 
   /**
@@ -163,24 +141,23 @@ public class GenTableServiceImpl implements IGenTableService {
    */
   @Override
   public List<GenTable> selectDbTableListByNames(String[] tableNames) {
-    String anylineServiceName = Solon.context().getWrapsOfType(DataSource.class).stream()
-      .filter(BeanWrap::typed)
-      .findFirst()
-      .map(BeanWrap::name)
-      .orElse("default");
-
-    var tables = ServiceProxy.service(anylineServiceName).metadata().tables();
-    return tables.values().stream()
-      .filter(info -> StrUtil.containsAny(info.getName(), tableNames))
-      .map(t -> {
-        GenTable genT = new GenTable();
-        genT.setTableName(t.getName());
-        genT.setTableComment(t.getComment());
-        genT.setCreateTime(LocalDateTimeUtil.of(t.getCreateTime()));
-        genT.setUpdateTime(LocalDateTimeUtil.of(t.getUpdateTime()));
-        return genT;
-      })
+    return selectDbTables().stream()
+      .filter(info -> StrUtil.containsAny(info.getTableName(), tableNames))
       .toList();
+  }
+
+  /** 查询当前库的基表清单: 表名/描述/创建时间/更新时间 */
+  private List<GenTable> selectDbTables() {
+    return entityQuery.sqlQuery("""
+        select table_name,
+               table_comment,
+               create_time,
+               update_time
+        from information_schema.tables
+        where table_schema = (select database())
+          and table_type = 'BASE TABLE'
+        order by table_name""",
+      GenTable.class);
   }
 
   /**
@@ -380,7 +357,7 @@ public class GenTableServiceImpl implements IGenTableService {
    */
   @Override
   @Transaction
-  public void syncDb(String tableName) {
+  public void syncColumnsFromDb(String tableName) {
     GenTable table = entityQuery.queryable(GenTable.class)
       .where(genTable -> genTable.tableName().eq(tableName))
       .include(GenTableProxy::columns)

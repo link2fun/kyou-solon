@@ -1,7 +1,6 @@
 package com.github.link2fun.generator.service;
 
 
-import cn.hutool.core.convert.Convert;
 import com.easy.query.api.proxy.client.EasyEntityQuery;
 import com.easy.query.core.enums.SQLExecuteStrategyEnum;
 import com.easy.query.solon.annotation.Db;
@@ -61,20 +60,6 @@ public class GenTableColumnServiceImpl implements IGenTableColumnService {
     return entityQuery.updatable(genTableColumn)
       .batch()
       .setSQLStrategy(SQLExecuteStrategyEnum.ONLY_NOT_NULL_COLUMNS)
-      .executeRows();
-  }
-
-  /**
-   * 删除业务字段对象
-   *
-   * @param ids 需要删除的数据ID
-   * @return 结果
-   */
-  @Override
-  public long deleteGenTableColumnByIds(String ids) {
-    return entityQuery.deletable(GenTableColumn.class)
-      .allowDeleteStatement(true)
-      .where(tableColumn -> tableColumn.columnId().in(Convert.toLongArray(ids)))
       .executeRows();
   }
 

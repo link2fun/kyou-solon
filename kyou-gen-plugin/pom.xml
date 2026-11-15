@@ -27,16 +27,6 @@
       <artifactId>sql-solon-plugin</artifactId>
       <version>${easy-query.version}</version>
     </dependency>
-    <dependency>
-      <groupId>org.anyline</groupId>
-      <artifactId>anyline-environment-solon-plugin</artifactId>
-      <version>17.7.6-20260815</version>
-    </dependency>
-    <dependency>
-      <groupId>org.anyline</groupId>
-      <artifactId>anyline-data-jdbc-mysql</artifactId>
-      <version>17.7.6-20260815</version>
-    </dependency>
 
     <!--velocity代码生成使用模板 -->
     <dependency>

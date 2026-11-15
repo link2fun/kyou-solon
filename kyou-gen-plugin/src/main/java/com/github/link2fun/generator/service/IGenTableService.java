@@ -110,11 +110,11 @@ public interface IGenTableService {
   void generatorCode(String tableName);
 
   /**
-   * 同步数据库
+   * 从数据库表结构同步列配置进生成器
    *
    * @param tableName 表名称
    */
-  void syncDb(String tableName);
+  void syncColumnsFromDb(String tableName);
 
   /**
    * 批量生成代码（下载方式）
