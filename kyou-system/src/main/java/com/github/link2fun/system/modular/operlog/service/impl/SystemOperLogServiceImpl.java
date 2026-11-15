@@ -6,6 +6,7 @@ import com.easy.query.api.proxy.client.EasyEntityQuery;
 import com.easy.query.core.api.pagination.EasyPageResult;
 import com.easy.query.solon.annotation.Db;
 import com.github.link2fun.support.core.page.Page;
+import com.github.link2fun.support.easyquery.SqlFunctions;
 import com.github.link2fun.system.modular.operlog.model.SysOperLog;
 import com.github.link2fun.system.modular.operlog.model.req.SysOperLogSearchReq;
 import com.github.link2fun.system.modular.operlog.service.ISystemOperLogService;
@@ -93,6 +94,6 @@ public class SystemOperLogServiceImpl implements ISystemOperLogService {
    */
   @Override
   public void cleanOperLog() {
-    entityQuery.sqlExecute("truncate table sys_oper_log");
+    SqlFunctions.truncate(entityQuery, SysOperLog.class);
   }
 }

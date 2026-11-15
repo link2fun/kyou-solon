@@ -8,6 +8,7 @@ import com.github.link2fun.schedule.modular.job.model.SysJobLog;
 import com.github.link2fun.schedule.modular.job.model.req.SysJobLogSearchReq;
 import com.github.link2fun.schedule.modular.job.service.ISysJobLogService;
 import com.github.link2fun.support.core.page.Page;
+import com.github.link2fun.support.easyquery.SqlFunctions;
 import lombok.extern.slf4j.Slf4j;
 import org.noear.solon.annotation.Component;
 
@@ -89,7 +90,7 @@ public class SysJobLogServiceImpl implements ISysJobLogService {
    */
   @Override
   public void cleanJobLog() {
-    entityQuery.sqlExecute("truncate table sys_job_log");
+    SqlFunctions.truncate(entityQuery, SysJobLog.class);
   }
 
   @Override

@@ -5,6 +5,7 @@ import com.easy.query.api.proxy.client.EasyEntityQuery;
 import com.easy.query.core.api.pagination.EasyPageResult;
 import com.easy.query.solon.annotation.Db;
 import com.github.link2fun.support.core.page.Page;
+import com.github.link2fun.support.easyquery.SqlFunctions;
 import com.github.link2fun.system.modular.logininfo.model.SysLoginInfo;
 import com.github.link2fun.system.modular.logininfo.model.req.SysLoginInfoSearchReq;
 import com.github.link2fun.system.modular.logininfo.service.ISystemLoginInfoService;
@@ -76,6 +77,6 @@ public class SystemLoginInfoServiceImpl implements ISystemLoginInfoService {
   @Override
   public void cleanLoginInfo() {
 
-    entityQuery.sqlExecute("truncate table sys_logininfor");
+    SqlFunctions.truncate(entityQuery, SysLoginInfo.class);
   }
 }
