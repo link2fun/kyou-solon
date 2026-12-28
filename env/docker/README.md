@@ -67,6 +67,6 @@ datasource:
 
 ## 注意事项
 
-- 初始化 SQL（`doc/sqls/ry_20240629.sql`）仅在 MySQL 数据卷为空时执行
+- 初始化 SQL（`../../docs/sqls`）仅在 MySQL 数据卷为空时执行
 - 如需重新初始化，执行 `docker-compose down -v` 删除数据卷后重新启动
 - 端口冲突时修改 `.env` 中的 `MYSQL_PORT` / `REDIS_PORT`

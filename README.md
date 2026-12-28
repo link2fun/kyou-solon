@@ -8,14 +8,70 @@ Kyou (读作 Q ) 是一个基于 Solon、EasyQuery 、React 脚手架
 - 同时项目提供 React 版本前端, 见目录 `kyou-admin-ui-react`
 
 
-## 3. 演示环境
+## 3. 界面截图
+
+> 以下截图基于本地 `env/docker` 的 MySQL/Redis 启动后端（8078）与 React 前端（8000）后通过 chrome-devtools 实际访问获取。服务器 IP、主机名、本机路径、手机号、会话编号、登录/操作地址等敏感信息已模糊打码处理。
+
+### 3.1 登录页
+![登录页](./docs/screenshots/01-login.png)
+
+### 3.2 首页
+![首页](./docs/screenshots/02-home.png)
+
+### 3.3 用户管理
+![用户管理](./docs/screenshots/03-user.png)
+
+### 3.4 角色管理
+![角色管理](./docs/screenshots/04-role.png)
+
+### 3.5 菜单管理
+![菜单管理](./docs/screenshots/05-menu.png)
+
+### 3.6 部门管理
+![部门管理](./docs/screenshots/06-dept.png)
+
+### 3.7 字典类型
+![字典类型](./docs/screenshots/07-dictType.png)
+
+### 3.8 在线用户
+![在线用户](./docs/screenshots/08-online.png)
+
+### 3.9 定时任务
+![定时任务](./docs/screenshots/09-job.png)
+
+### 3.10 服务监控
+![服务监控](./docs/screenshots/10-server.png)
+
+### 3.11 缓存监控
+![缓存监控](./docs/screenshots/11-cache.png)
+
+### 3.12 参数设置
+![参数设置](./docs/screenshots/12-config.png)
+
+### 3.13 代码生成
+![代码生成](./docs/screenshots/13-gen.png)
+
+### 3.14 操作日志
+![操作日志](./docs/screenshots/14-operlog.png)
+
+## 4. 演示环境
 > _不定期还原数据库_
 
 - 地址: https://q.next2.top
 - 账号: admin
 - 密码: 任意输入(未开启密码验证)
 
-## 4. 分支说明
+### 4.1 本地 docker compose 环境
+
+> 按 `env/docker/README.md` 启动 MySQL/Redis 后，由 `docs/sqls/ry_20240629.sql` 初始化的账号。
+
+- 登录账号: `admin`
+- 登录密码: `admin123`
+- 验证码: 已开启（`sys.account.captchaEnabled=true`），需按登录页图片填写
+- 说明: 登录页已预填 `admin / admin123`；连续输错 3 次会锁定 30 分钟
+- 其他账号: `ry` / `admin123`（普通角色）
+
+## 5. 分支说明
 
 ### master
 为主开发版本, 以 ruoyi 为基础进行增强, 带来更好的使用体验, 不保证对 ruiyi 的兼容性
@@ -23,9 +79,9 @@ Kyou (读作 Q ) 是一个基于 Solon、EasyQuery 、React 脚手架
 ### ruoyi 
 分支为 Solon、EasyQuery 版本，接口和数据结构基本保持和 ruoyi 一致, 基本可以保证 前端后端都兼容 ruoyi
 
-## 5. 技术栈
+## 6. 技术栈
 
-### 5.1. 后端
+### 6.1. 后端
 > Java 17 / MySQL 8
 
 - Solon https://solon.noear.org/
@@ -35,7 +91,7 @@ Kyou (读作 Q ) 是一个基于 Solon、EasyQuery 、React 脚手架
 - PDManer http://pdmaner.com/
 - TLog https://tlog.yomahub.com/
 
-### 5.2. 前端
+### 6.2. 前端
 > node 16 / pnpm 8
 - React https://zh-hans.react.dev/
 - Ant Design https://ant.design/components/overview-cn/

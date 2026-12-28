@@ -194,7 +194,7 @@ const Login: React.FC = () => {
           initialValues={{
             autoLogin: true,
             username: 'admin',
-            password: 'admin',
+            password: 'admin123',
           }}
           actions={[
             <span key="text">其他登录方式</span>,
